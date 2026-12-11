@@ -25,6 +25,8 @@ const PLAN_TEXT = [
 	...['1.1', '1.2'].flatMap((step) => [
 		`#### Step ${step}: a step of the plan`,
 		'',
+		'**Class**: `Undo`',
+		'',
 		'**Files to create**: `none`',
 		'',
 		'**Files to modify**:',
@@ -37,9 +39,9 @@ const PLAN_TEXT = [
 ].join('\n');
 
 writeFileSync(PLAN, PLAN_TEXT);
-writeFileSync(join(DIRECTORY, 'a-plan.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1', '1.2'] }], dependencies: {} }));
+writeFileSync(join(DIRECTORY, 'a-plan.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1', '1.2'] }], dependencies: {}, classes: { '1.1': 'Undo', '1.2': 'Undo' } }));
 writeFileSync(CAPPED_PLAN, PLAN_TEXT);
-writeFileSync(join(DIRECTORY, 'capped-plan.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1', '1.2'] }], dependencies: {} }));
+writeFileSync(join(DIRECTORY, 'capped-plan.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1', '1.2'] }], dependencies: {}, classes: { '1.1': 'Undo', '1.2': 'Undo' } }));
 
 afterAll(() => {
 	rmSync(DIRECTORY, { recursive: true, force: true });

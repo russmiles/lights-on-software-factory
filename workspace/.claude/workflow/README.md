@@ -29,7 +29,7 @@ A plan carries three files with one name. To rename a plan, rename all three.
 | The file                      | What it holds                                      | Who writes it                                                                           |
 | :---------------------------- | :------------------------------------------------- | :-------------------------------------------------------------------------------------- |
 | `plans/<plan>.md`             | the prose: the phases, the steps and the decisions | a person, with `/plan-execution`                                                        |
-| `plans/<plan>.plan.json`      | the groups and the dependencies of the run         | derived by `bin/write-sidecar.js` or `bin/generate-workflow.js`; a person can change it |
+| `plans/<plan>.plan.json`      | the groups, the dependencies and the step classes  | derived by `bin/write-sidecar.js` or `bin/generate-workflow.js`; a person can change it |
 | `plans/<plan>.progress.jsonl` | one line for each agent of each run                | `bin/record-progress.js`, and it alone                                                  |
 
 ## The entries
@@ -105,14 +105,16 @@ step is complete.
 
 ### The sidecar
 
-`plans/<plan>.plan.json` holds ONE JSON object with two fields and no other key.
-**The plan document states no execution structure**: nothing reads a fenced block
-inside a document.
+`plans/<plan>.plan.json` holds ONE JSON object with three fields and no other
+key. **The plan document states no execution structure**: nothing reads a fenced
+block inside a document.
 
 - **`groups`** is the run order: an array of a `name` and the `steps` it holds.
   Every step of the Implementation Plan is in exactly one group.
 - **`dependencies`** is a map keyed by the step that WAITS; its value lists the
   steps it waits for.
+- **`classes`** is a map from each step to its Decision4 class, carried from the
+  `**Class**` line of the step body (see [the class of a step](#the-class-of-a-step)).
 
 The sidecar holds no file list, no gate and no barrier: the file lists of the
 step bodies are the file boundaries, and the groups place the gates. The stages
@@ -130,6 +132,26 @@ with its write lists and its `Files used` list
 (`src/generator/undeclared-path-faults.js`,
 `src/generator/undeclared-step-faults.js`).
 
+### The class of a step
+
+Each step body states one class of
+[Decision4](https://github.com/Habitat-Thinking/decision4/blob/v1.0.1/DECISION4.md),
+on a `**Class**` line beside its file lists:
+
+```markdown
+**Class**: `Undo`
+```
+
+The class answers one question: "if this turns out to be wrong, what does it
+take to put it right?" The four classes, from the lowest to the highest, are
+`Undo` (a revert), `Repair` (real work inside the team), `Migrate` (a change
+coordinated with other people) and `Answer` (an explanation to someone outside
+the team, because nothing unmakes it). `src/generator/read-step-class.js` states
+the forms of the line, and `src/generator/step-class-faults.js` states the
+faults: a step with no class, with two, or with a name that is not a class, and
+a sidecar whose `classes` disagree with the prose. The prose is the authority,
+and the sidecar carries it.
+
 ### The derived sidecar
 
 The sidecar is derived from the step bodies alone, so the structure of a run
@@ -139,6 +161,8 @@ follows from the phases and the file lists that the author writes:
   `Files used` lists (`src/generator/derive-dependencies.js`);
 - the groups are whole phases, packed in phase order up to a cap of files
   (`src/generator/derive-groups.js`);
+- the classes are the `**Class**` lines of the step bodies, as written
+  (`src/generator/derive-execution-plan.js`);
 - the cap is the variable `CLAUDE_WORKFLOW_GROUP_FILES`
   (`src/generator/group-file-cap.js`). Set it for the whole session, or the
   writer and the validator use different caps.
@@ -162,6 +186,13 @@ The whole text of one sidecar, `plans/a-plan.plan.json`:
     "1.2": ["1.1"],
     "1.3": ["1.1"],
     "2.2": ["1.3", "2.1"]
+  },
+  "classes": {
+    "1.1": "Undo",
+    "1.2": "Undo",
+    "1.3": "Undo",
+    "2.1": "Undo",
+    "2.2": "Undo"
   }
 }
 ```
@@ -175,6 +206,8 @@ A step of `plans/a-plan.md` that this sidecar runs:
 
 ```markdown
 #### Step 1.1: Greeting with a title
+
+**Class**: `Undo`
 
 **Files to create**: `none`
 
@@ -198,9 +231,9 @@ author repairs from the line.
 
 ## Extending the notation
 
-The two fields are the whole notation; the reader refuses a sidecar that states
-a model, an effort, an isolation flag or any other key. When a plan needs
-something the two fields cannot say:
+The three fields are the whole notation; the reader refuses a sidecar that
+states a model, an effort, an isolation flag or any other key. When a plan needs
+something the three fields cannot say:
 
 1. **Say so in the plan and stop.** Do not invent a key in one plan: the reader
    refuses it, and a shape that only one plan holds is a shape no program reads.
@@ -221,6 +254,10 @@ something the two fields cannot say:
   step body
 - `src/generator/read-step-files.js` — the file boundary of one step: the union
   of its three write lists
+- `src/generator/read-step-class.js` — the class lines of one step body
+- `src/generator/decision-classes.js` — the four classes of Decision4, in order
+- `src/generator/step-class-faults.js` — a step with no class, two classes or a
+  name that is no class, and a sidecar that disagrees
 - `src/generator/group-file-cap.js` — the cap of files for each group, from the
   environment
 - `src/generator/derive-dependencies.js` — the dependencies of a plan, from the

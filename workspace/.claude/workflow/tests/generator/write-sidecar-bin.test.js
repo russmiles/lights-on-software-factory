@@ -12,6 +12,8 @@ const DIRECTORY = mkdtempSync(join(tmpdir(), 'write-sidecar-bin-')),
 	stepTextOf = ({ step, create = 'none', modify = 'none', used }) => [
 		`#### Step ${step}: a step of the plan`,
 		'',
+		'**Class**: `Undo`',
+		'',
 		`**Files to create**: \`${create}\``,
 		'',
 		`**Files to modify**: \`${modify}\``,
@@ -28,8 +30,9 @@ const DIRECTORY = mkdtempSync(join(tmpdir(), 'write-sidecar-bin-')),
 		stepTextOf({ step: '2.1', create: 'src/b.js', used: 'src/a.js' })
 	]].join('\n'),
 	DEPENDENCIES = { '1.2': ['1.1'], '2.1': ['1.1', '1.2'] },
-	DERIVED = { groups: [{ name: 'A', steps: ['1.1', '1.2', '2.1'] }], dependencies: DEPENDENCIES },
-	SPLIT_BY_HAND = { groups: [{ name: 'A', steps: ['1.1', '1.2'] }, { name: 'B', steps: ['2.1'] }], dependencies: DEPENDENCIES },
+	CLASSES = { '1.1': 'Undo', '1.2': 'Undo', '2.1': 'Undo' },
+	DERIVED = { groups: [{ name: 'A', steps: ['1.1', '1.2', '2.1'] }], dependencies: DEPENDENCIES, classes: CLASSES },
+	SPLIT_BY_HAND = { groups: [{ name: 'A', steps: ['1.1', '1.2'] }, { name: 'B', steps: ['2.1'] }], dependencies: DEPENDENCIES, classes: CLASSES },
 	sidecarPathOf = (planPath) => `${planPath.slice(0, -'.md'.length)}.plan.json`,
 	tabbedTextOf = (plan) => `${JSON.stringify(plan, null, '\t')}\n`,
 	planAt = ({ text = PLAN_TEXT, sidecar } = {}) => {
@@ -66,7 +69,7 @@ describe('bin/write-sidecar.js, given the plan path', () => {
 	});
 
 	describe('a plan whose sidecar holds the derived plan in other text', () => {
-		const compact = JSON.stringify({ dependencies: { '2.1': ['1.2', '1.1'], '1.2': ['1.1'] }, groups: DERIVED.groups });
+		const compact = JSON.stringify({ dependencies: { '2.1': ['1.2', '1.1'], '1.2': ['1.1'] }, groups: DERIVED.groups, classes: CLASSES });
 
 		test('says that the sidecar agrees with the plan and exits zero', () => {
 			const plan = planAt({ sidecar: compact });

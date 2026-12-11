@@ -6,8 +6,8 @@ argument-hint: <plan path or name>
 # Plan Execution — Write a Plan a Workflow Can Run
 
 This command writes the **Implementation Plan** of a change: the phases, the
-steps and their file boundaries. A script derives the sidecar `.plan.json` (the
-groups and the dependencies) from the steps. `/execute` then validates the plan,
+steps, their file boundaries and their classes. A script derives the sidecar
+`.plan.json` (the groups, the dependencies and the classes) from the steps. `/execute` then validates the plan,
 generates the workflow script and runs it.
 
 `.claude/workflow/README.md` states what each entry is for, the notation and a
@@ -74,6 +74,10 @@ promise of each phase; no later pass asks about the groups.
 Write the plan under one heading, exactly `## Implementation Plan`. Nothing else
 reads a step outside that section.
 
+Give each step its class as you write it: ask the question of
+[the class of a step](#the-class-of-a-step), and ask the user where the answer
+is not clear.
+
 Start with a reference table of the patterns to follow:
 
 ```markdown
@@ -94,6 +98,8 @@ Then one block per phase, with its steps:
 #### Step N.1: [Title]
 
 **Goal**: [one sentence]
+
+**Class**: `Undo`, `Repair`, `Migrate` or `Answer`
 
 **Files to create**: `none`, or a numbered list
 
@@ -159,6 +165,8 @@ run it again with `--replace`. Then run the check at the end.
 - **The test file goes in the same step as the source file.** The step writes the
   failing test first. A step that changes behaviour updates its tests in the
   same step.
+- **Every step states its class** on one `**Class**` line (see
+  [the class of a step](#the-class-of-a-step)).
 - **Every step states all three write lists**, and an empty list says `none`. The
   union of the three IS the file boundary of the step; never restate it in
   prose. A step that names no file cannot be given to an agent.
@@ -199,6 +207,37 @@ run it again with `--replace`. Then run the check at the end.
   roles are the definitions in `.claude/agents/`, and the stages are derived.
 - No timelines and no release sequence. Code only as short pseudo-code where
   the complexity needs it.
+
+## The class of a step
+
+Every step states one class of
+[Decision4](https://github.com/Habitat-Thinking/decision4/blob/v1.0.1/DECISION4.md)
+(by Habitat Thinking, CC BY 4.0) on a `**Class**` line. For each step, ask:
+
+> If this turns out to be wrong, what does it take to put it right?
+
+The answer is one of four classes, from the lowest to the highest:
+
+| Class     | If the step turns out wrong, it takes…                                      |
+| :-------- | :-------------------------------------------------------------------------- |
+| `Undo`    | a revert                                                                    |
+| `Repair`  | real work, contained to this team                                           |
+| `Migrate` | a change coordinated with other people                                      |
+| `Answer`  | an explanation to someone outside the team, because nothing unmakes it      |
+
+- **Ask it as of when you would find out**, not as of now: a fault that only
+  shows in a release, or in another team's report, takes more to put right.
+- **When unsure between two classes, take the higher one.** Unclassified is
+  never `Undo`.
+- **A step takes the class of its highest decision.** Where one decision of a
+  step is higher than the rest, split the step so the rest can be `Undo`.
+- **Ask the user** with AskUserQuestion where the class of a step is not clear
+  from the code and the analysis. Explain the question and the four classes in
+  the question itself. A person may raise a class; record why where it is
+  lowered.
+
+The validator refuses a step with no class, with two, or with a name that is
+not one of the four, and a sidecar whose classes disagree with the steps.
 
 ## Step verification
 
