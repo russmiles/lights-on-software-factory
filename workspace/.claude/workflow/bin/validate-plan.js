@@ -29,10 +29,10 @@ const USAGE = 'validate-plan: name the plan to check, for example: node .claude/
 			? readExecutionPlan({ path, text: textOf(path) })
 			: deriveExecutionPlan({ planText, groupFileCap: cap });
 	},
-	checkedOf = (planPath) => {
+	checkedOf = ({ planPath, mapPath }) => {
 		const cap = groupFileCap(process.env),
 			planText = textOf(planPath),
-			boundaryMap = boundaryMapAt(boundaryMapPath),
+			boundaryMap = boundaryMapAt(mapPath),
 			transient = transientDir(process.env),
 			faults = validatePlan({
 				planPath,
@@ -49,12 +49,12 @@ const USAGE = 'validate-plan: name the plan to check, for example: node .claude/
 			? { out: [...notes, `${planPath}: no fault`].join('\n'), error: '', status: 0 }
 			: { out: notes.join('\n'), error: faults.map(lineOf).join('\n'), status: 1 };
 	},
-	answerOf = ([planPath]) => {
+	answerOf = ([planPath], { mapPath = boundaryMapPath } = {}) => {
 		if (planPath === undefined) {
 			return { out: '', error: USAGE, status: 1 };
 		}
 		try {
-			return checkedOf(planPath);
+			return checkedOf({ planPath, mapPath });
 		} catch (thrown) {
 			return { out: '', error: messageOf(thrown), status: 1 };
 		}

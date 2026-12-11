@@ -13,7 +13,7 @@ const ENTRY = join(import.meta.dirname, '..', '..', 'bin', 'validate-plan.js'),
 	TRANSIENT = join(DIRECTORY, 'transient'),
 	MARKER = join(TRANSIENT, 'marker-reader', 'domain.json'),
 	WITHOUT_CAP = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'CLAUDE_WORKFLOW_GROUP_FILES')),
-	runOf = ({ given, env = WITHOUT_CAP }) => spawnSync(process.execPath, [ENTRY, ...given], { encoding: 'utf8', env }),
+	runOf = ({ given, env = WITHOUT_CAP }) => spawnSync(process.execPath, [ENTRY, ...given], { cwd: DIRECTORY, encoding: 'utf8', env }),
 	stepLinesOf = ({ step, files }) => [
 		`#### Step ${step}: a step of the plan`,
 		'',
