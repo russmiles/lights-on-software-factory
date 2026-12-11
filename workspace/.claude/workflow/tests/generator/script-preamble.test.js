@@ -140,9 +140,9 @@ describe('the schemas the script builds', () => {
 			.toEqual(['held', 'notHeld', 'notProvable']);
 	});
 
-	test('states the four repairs a claim asks for', () => {
+	test('states the five repairs a claim asks for', () => {
 		expect(itemFieldOf({ schema: checkSchema(), name: 'claims', field: 'repair' }).enum)
-			.toEqual(['resendStep', 'needsAssertion', 'needsNewStep', 'planDisagreement']);
+			.toEqual(['resendStep', 'needsAssertion', 'needsNewStep', 'planDisagreement', 'aboveItsClass']);
 	});
 
 	test('states a type of string beside every enum, so a step number is never read as a number', () => {

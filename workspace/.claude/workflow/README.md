@@ -42,6 +42,7 @@ no argument prints what it needs.
 | :------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :---------------------------- |
 | `bin/write-sidecar.js`     | derives the sidecar of a plan; replaces a sidecar that exists only when told to, and otherwise says how the two differ | `/plan-execution`, at its end |
 | `bin/validate-plan.js`     | says whether a plan can run: every structural fault, one line each; it writes nothing                                  | both commands, and the check  |
+| `bin/floor-of.js`          | names the floor of each file it is given, and the entry of the boundary map that sets it; it writes nothing           | the check                     |
 | `bin/generate-workflow.js` | writes the workflow script of the NEXT run of a plan, beside the plan, and prints its path                             | `/execute`                    |
 | `bin/record-progress.js`   | records a run in the progress file, and prints where the run is and which agent is stuck                               | `/execute`, at each poll      |
 | `bin/show-progress.js`     | prints where a plan stands, or, with `--lessons`, what its runs learned                                                | a person, or `/execute`       |
@@ -121,6 +122,14 @@ states the default).
 - **Progress.** `show-progress.js` lists the held steps in their own block,
   apart from the steps a run failed, and leaves them out of what the next run
   sends.
+
+### What the check reads of a class
+
+The check prompt carries the ceiling of the run and the class of each step it
+sent. The check refutes a claim whose change reaches above the class of its
+step, with the repair `aboveItsClass`: a file the boundary map floors higher,
+which `bin/floor-of.js <file>...` names, or, for an Undo step, a change a revert
+does not put right. A person decides what happens next; no run acts on it.
 
 ## Recording a run
 

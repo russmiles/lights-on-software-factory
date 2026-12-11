@@ -1,6 +1,6 @@
 const STEP_STATUSES = ['done', 'doneWithDeviation', 'notDone', 'noTaskBody', 'noFilesNamed'],
 	CLAIM_ANSWERS = ['held', 'notHeld', 'notProvable'],
-	CLAIM_REPAIRS = ['resendStep', 'needsAssertion', 'needsNewStep', 'planDisagreement'],
+	CLAIM_REPAIRS = ['resendStep', 'needsAssertion', 'needsNewStep', 'planDisagreement', 'aboveItsClass'],
 	isRecord = (value) =>
 		typeof value === 'object' && value !== null && !Array.isArray(value),
 	isTexts = (value) =>

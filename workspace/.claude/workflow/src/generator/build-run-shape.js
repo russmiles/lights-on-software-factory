@@ -17,12 +17,12 @@ const filesOfBody = (body) => {
 			return shared.length === 0 ? [] : [{ step: other.step, files: shared }];
 		});
 	},
-	runStepsOf = ({ stage, held, filesOf }) => stage.flatMap((step) => {
+	runStepsOf = ({ stage, held, filesOf, classes }) => stage.flatMap((step) => {
 		const plan = held.find((one) => one.step === step);
 
 		return plan === undefined
 			? []
-			: [{ step, body: plan.body, from: plan.from, to: plan.to, writtenAlsoBy: writtenAlsoBy({ step, held, filesOf }) }];
+			: [{ step, body: plan.body, from: plan.from, to: plan.to, writtenAlsoBy: writtenAlsoBy({ step, held, filesOf }), stepClass: classes?.[step] }];
 	}),
 	heldOf = ({ group, stated, done, kept }) => group.steps.flatMap((step) => {
 		const plan = stated.get(step);
@@ -39,12 +39,12 @@ const filesOfBody = (body) => {
 
 		return stated.has(step) ? [] : [{ step, group: group.name, reason: 'noStepHeading' }];
 	}),
-	runGroupOf = ({ group, dependencies, stated, done, kept }) => {
+	runGroupOf = ({ group, dependencies, classes, stated, done, kept }) => {
 		const held = heldOf({ group, stated, done, kept }),
 			filesOf = new Map(held.map((one) => [one.step, filesOfBody(one.body)])),
 			stages = deriveStages({ group: { name: group.name, steps: held.map((one) => one.step) }, dependencies });
 
-		return { name: group.name, stages: stages.map((stage) => runStepsOf({ stage, held, filesOf })) };
+		return { name: group.name, stages: stages.map((stage) => runStepsOf({ stage, held, filesOf, classes })) };
 	};
 
 /**
@@ -79,19 +79,24 @@ const filesOfBody = (body) => {
  * names them and the handback when it ends. A step that waits for a held step
  * is in `heldSteps` itself, so no stage waits on work that was never sent.
  *
+ * Each step the run sends carries `stepClass`, its class as the sidecar states
+ * it, and the shape carries `ceiling`, the class the run may close alone, so
+ * the check can read each claim against the class of its step.
+ *
  * The builder throws the error of `deriveStages`, which names the group and the
  * steps that remain, where the dependencies inside one group hold a cycle.
  */
-export const buildRunShape = ({ planText, block, completed, ranBefore = completed.length > 0, heldSteps = [] }) => {
+export const buildRunShape = ({ planText, block, completed, ranBefore = completed.length > 0, heldSteps = [], ceiling = 'Undo' }) => {
 	const stated = new Map(readPlanSteps(planText).map((one) => [one.step, one])),
 		done = new Set(completed),
 		kept = new Set(heldSteps.map((one) => one.step)),
-		groups = block.groups.map((group) => runGroupOf({ group, dependencies: block.dependencies, stated, done, kept }));
+		groups = block.groups.map((group) => runGroupOf({ group, dependencies: block.dependencies, classes: block.classes, stated, done, kept }));
 
 	return {
 		restart: ranBefore,
 		groups: groups.filter((group) => group.stages.length > 0),
 		leftOut: block.groups.flatMap((group) => leftOutOf({ group, stated, done, kept })),
-		held: heldSteps
+		held: heldSteps,
+		ceiling
 	};
 };
