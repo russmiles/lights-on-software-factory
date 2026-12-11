@@ -10,7 +10,12 @@ const PROJECT_DIR = resolve(import.meta.dirname, '..', '..', '..', '..');
 
 describe('the Copilot CLI files of this project', () => {
 	test('are exactly what their Claude Code sources generate', () => {
-		expect(answerOf({ given: ['--check'], root: PROJECT_DIR })).toEqual({ out: '3 Copilot CLI files agree with their sources', error: '', status: 0 });
+		expect(answerOf({ given: ['--check'], root: PROJECT_DIR })).toEqual({ out: '7 Copilot CLI files agree with their sources', error: '', status: 0 });
+	});
+
+	test('hold one skill for each Claude Code command and no other', () => {
+		expect(readdirSync(join(PROJECT_DIR, '.github', 'skills')).toSorted())
+			.toEqual(readdirSync(join(PROJECT_DIR, '.claude', 'commands')).filter((file) => file.endsWith('.md')).map((file) => file.replace(/\.md$/u, '')).toSorted());
 	});
 
 	test('hold one agent for each Claude Code agent and no other', () => {
@@ -45,6 +50,14 @@ describe('bin/generate-copilot.js', () => {
 			error: `${join('.github', 'agents', 'role.agent.md')} differs from what its source generates; run generate-copilot.js`,
 			status: 1
 		});
+	});
+
+	test('writes each command as a skill named after it', () => {
+		const root = projectOf();
+
+		mkdirSync(join(root, '.claude', 'commands'));
+		writeFileSync(join(root, '.claude', 'commands', 'do-it.md'), '---\ndescription: Does it\n---\n\nDo $ARGUMENTS.\n');
+		expect(answerOf({ given: [], root }).out.split('\n')).toEqual([join('.github', 'agents', 'role.agent.md'), join('.github', 'skills', 'do-it', 'SKILL.md')]);
 	});
 
 	test('refuses an argument it does not know', () => {

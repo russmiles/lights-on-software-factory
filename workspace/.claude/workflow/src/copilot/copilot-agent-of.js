@@ -1,5 +1,6 @@
-const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/u,
-	TOOLS = { Bash: 'shell', Read: 'read', Edit: 'edit', Write: 'edit', Grep: 'search', Glob: 'search' },
+import { frontmatterOf } from './frontmatter-of.js';
+
+const TOOLS = { Bash: 'shell', Read: 'read', Edit: 'edit', Write: 'edit', Grep: 'search', Glob: 'search' },
 	CARRIED_KEYS = ['name', 'description'],
 	NOTES = [
 		{
@@ -19,11 +20,6 @@ const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/u,
 			note: () => 'Your answer is still the record, and nothing else is. The runner asks for it as one JSON object, the last thing you write, and names its fields in your prompt.'
 		}
 	],
-	fieldsOf = (header) => Object.fromEntries(header.split('\n').flatMap((line) => {
-		const at = line.indexOf(':');
-
-		return at === -1 ? [] : [[line.slice(0, at).trim(), line.slice(at + 1).trim()]];
-	})),
 	toolsOf = (stated) => [...new Set((stated ?? '').split(',').map((tool) => tool.trim()).filter((tool) => tool !== '').map((tool) => TOOLS[tool] ?? tool))],
 	headerOf = (fields) => [
 		'---',
@@ -53,13 +49,7 @@ const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/u,
  * is generated.
  */
 export const copilotAgentOf = ({ text, source }) => {
-	const parts = FRONTMATTER.exec(text);
-
-	if (parts === null) {
-		throw new Error(`${source} states no frontmatter`);
-	}
-	const fields = fieldsOf(parts[1] ?? ''),
-		body = text.slice(parts[0].length).replace(/^\n+/u, ''),
+	const { fields, body } = frontmatterOf({ text, source }),
 		notes = NOTES.filter((one) => one.applies({ fields, body })).map((one) => `- ${one.note({ fields, body })}`);
 
 	return [
