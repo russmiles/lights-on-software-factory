@@ -236,8 +236,16 @@ The answer is one of four classes, from the lowest to the highest:
   the question itself. A person may raise a class; record why where it is
   lowered.
 
+- **The boundary map sets a floor.** Where the project has a
+  `boundary-map.yaml`, a step's class is at or above the floor of every file it
+  may write. Never state a class below the floor; the map changes only on the
+  record. A path the map does not cover is a map gap: take the higher class
+  where you are unsure, and tell the user about the gap.
+
 The validator refuses a step with no class, with two, or with a name that is
-not one of the four, and a sidecar whose classes disagree with the steps.
+not one of the four, a step below the floor of its files, and a sidecar whose
+classes disagree with the steps. It logs each map gap, and each map entry whose
+selector the factory does not read, before its verdict.
 
 ## Step verification
 

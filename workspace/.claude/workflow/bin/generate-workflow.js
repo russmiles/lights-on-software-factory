@@ -5,6 +5,7 @@ import { buildRunShape } from '../src/generator/build-run-shape.js';
 import { completedStepsOf } from '../src/generator/completed-steps-of.js';
 import { deriveExecutionPlan } from '../src/generator/derive-execution-plan.js';
 import { groupFileCap } from '../src/generator/group-file-cap.js';
+import { boundaryMapAt, boundaryMapPath } from '../src/generator/read-boundary-map.js';
 import { readExecutionPlan } from '../src/generator/read-execution-plan.js';
 import { readProgressLines } from '../src/generator/read-progress-lines.js';
 import { streamsOf } from '../src/generator/streams-of.js';
@@ -66,7 +67,7 @@ const USAGE = 'generate-workflow: name the plan to convert, for example: node .c
 		const cap = groupFileCap(process.env),
 			planText = textOf(planPath),
 			{ block, absentSidecar } = executionPlanOf({ planPath, planText, cap }),
-			faults = validatePlan({ planPath, planText, block, groupFileCap: cap, pathExists: existsSync, transientDir: transientDir(process.env) });
+			faults = validatePlan({ planPath, planText, block, groupFileCap: cap, pathExists: existsSync, transientDir: transientDir(process.env), boundaryMap: boundaryMapAt(boundaryMapPath) });
 
 		if (faults.length > 0) {
 			return { out: '', error: faults.map(lineOf).join('\n'), status: 1 };
