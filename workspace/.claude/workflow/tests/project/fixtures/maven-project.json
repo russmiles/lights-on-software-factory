@@ -1,0 +1,6 @@
+{
+	"verification": {
+		"test": { "command": "./mvnw -q -o test", "scope": "-Dtest={names}" },
+		"lint": null
+	}
+}
