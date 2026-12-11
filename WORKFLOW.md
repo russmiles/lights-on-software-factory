@@ -103,6 +103,10 @@ It works in three passes, and stops twice for your approval:
    then each phase with its steps, a phase outcome, a summary table and a
    **Total** line with the step count. Each step:
    - has a heading `Step <number>: <title>`, where the number is digits and dots;
+   - states its class on a `**Class**` line: `Undo`, `Repair`, `Migrate` or
+     `Answer`, from the question "if this turns out to be wrong, what does it
+     take to put it right?" (Decision4, by Habitat Thinking, CC BY 4.0). It asks
+     you where the class is not clear;
    - touches one to four files and one topic, with the test in the same step as
      the source, test first;
    - states all three file lists, **Files to create**, **Files to modify** and

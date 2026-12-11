@@ -17,6 +17,8 @@ const ENTRY = join(import.meta.dirname, '..', '..', 'bin', 'write-sidecar.js'),
 			'',
 			'#### Step 1.1: a step of the plan',
 			'',
+			'**Class**: `Undo`',
+			'',
 			'**Files to create**: `none`',
 			'',
 			'**Files to modify**: `src/step-1.1.js`',
@@ -37,7 +39,7 @@ describe('node .claude/workflow/bin/write-sidecar.js, run as a process', () => {
 			sidecar = join(DIRECTORY, 'written.plan.json');
 
 		expect(runOf({ given: [plan] })).toEqual(expect.objectContaining({ status: 0, stdout: `${sidecar}\n`, stderr: '' }));
-		expect(JSON.parse(readFileSync(sidecar, 'utf8'))).toEqual({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {} });
+		expect(JSON.parse(readFileSync(sidecar, 'utf8'))).toEqual({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {}, classes: { '1.1': 'Undo' } });
 	});
 
 	test('writes the usage line to the error stream and exits one when it is given no plan', () => {

@@ -14,6 +14,8 @@ const DEFAULT_TRANSIENT = join('/tmp', 'claude-transient'),
 	stepTextFor = ({ step, path }) => [
 		`#### Step ${step}: a step of the plan`,
 		'',
+		'**Class**: `Undo`',
+		'',
 		'**Files to create**: `none`',
 		'',
 		'**Files to modify**:',
@@ -49,7 +51,7 @@ const DEFAULT_TRANSIENT = join('/tmp', 'claude-transient'),
 	planAt = ({ name, steps, held, tail = '', artefact }) => {
 		const path = writtenAt({ name, text: ['## Implementation Plan', '', ...steps.map(stepTextOf), tail].join('\n') });
 
-		writeFileSync(sidecarPathOf(path), JSON.stringify({ groups: [{ name: 'A', steps: held ?? steps }], dependencies: {} }, null, 2));
+		writeFileSync(sidecarPathOf(path), JSON.stringify({ groups: [{ name: 'A', steps: held ?? steps }], dependencies: {}, classes: Object.fromEntries(steps.map((step) => [step, 'Undo'])) }, null, 2));
 		if (artefact !== undefined) {
 			writeFileSync(artefactPathOf(path), artefact);
 		}
@@ -219,7 +221,7 @@ describe('bin/generate-workflow.js, given the plan path', () => {
 			runOf([plan.path]);
 
 			expect(readFileSync(sidecarPathOf(plan.path), 'utf8'))
-				.toEqual(`${JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {} }, null, '\t')}\n`);
+				.toEqual(`${JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {}, classes: { '1.1': 'Undo' } }, null, '\t')}\n`);
 		});
 
 		test('writes no sidecar, no script and no groups file when the derived plan has a fault', () => {
@@ -244,7 +246,7 @@ describe('bin/generate-workflow.js, given the plan path', () => {
 		test('keeps the text of the sidecar and writes the script of the groups the sidecar states', () => {
 			const name = `split-${randomUUID()}`,
 				path = writtenAt({ name, text: ['## Implementation Plan', '', stepTextOf('1.1'), stepTextOf('2.1')].join('\n') }),
-				sidecarText = JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }, { name: 'B', steps: ['2.1'] }], dependencies: {} }, null, 2);
+				sidecarText = JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }, { name: 'B', steps: ['2.1'] }], dependencies: {}, classes: { '1.1': 'Undo', '2.1': 'Undo' } }, null, 2);
 
 			writeFileSync(sidecarPathOf(path), sidecarText);
 
