@@ -70,17 +70,19 @@ Linux (glibc) build runs. So Copilot has an image of its own, beside the
 Alpine image of Claude Code, which does not change:
 
 ```bash
-make copilot-image                                   # vm/copilot/Dockerfile, Debian, Copilot pinned
+make copilot-init                                    # build vm/copilot/Dockerfile, then npm ci in it
 export COPILOT_GITHUB_TOKEN=$(gh auth token)         # or a token with the Copilot Requests permission
 make copilot                                         # Copilot CLI in workspace/
 make copilot-shell                                   # a shell, to run node plans/<plan>.copilot.mjs
 ```
 
-The goals mount the repository as `make claude` does, and `.copilot-home/` (git
-ignored) as `~/.copilot`, so the sessions and the transcript directories of
-each run are kept. `workspace/node_modules` is installed by `make init` in the
-Alpine image; the tools a run uses from it (`jest`, `eslint`) are plain
-JavaScript and run in both images.
+The goals mount the repository as `make claude` does, and two git-ignored
+folders: `.copilot-home/` as `~/.copilot`, so the sessions and the transcript
+directories of each run are kept, and `.copilot-node-modules/` over
+`workspace/node_modules`. The test tools load native bindings that differ
+between musl and glibc (jest's resolver does), so each image keeps its own
+`node_modules`: `make init` installs Alpine's, and `make copilot-init`
+installs the Copilot image's. A run in one image never changes the other's.
 
 ## What differs
 

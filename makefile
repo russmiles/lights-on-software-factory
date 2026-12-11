@@ -12,6 +12,7 @@ CLAUDE_HOME := $(PROJECT)/.claude-home
 COPILOT_IMAGE_DIR ?= vm/copilot
 COPILOT_IMAGE_NAME ?= $(DOCKER_IMAGE_NAME)-copilot
 COPILOT_HOME := $(PROJECT)/.copilot-home
+COPILOT_NODE_MODULES := $(PROJECT)/.copilot-node-modules
 
 docker-image: vm/Dockerfile
 	docker build --platform $(DOCKER_PLATFORM) -t $(DOCKER_IMAGE_NAME) $(DOCKER_IMAGE_DIR)
@@ -66,7 +67,7 @@ init test lint: docker-image | $(CLAUDE_HOME)
 copilot-image: vm/copilot/Dockerfile
 	docker build --platform $(DOCKER_PLATFORM) -t $(COPILOT_IMAGE_NAME) $(COPILOT_IMAGE_DIR)
 
-$(COPILOT_HOME):
+$(COPILOT_HOME) $(COPILOT_NODE_MODULES):
 	mkdir -p $@
 
 COPILOT_CMD=docker run --rm \
@@ -74,17 +75,22 @@ COPILOT_CMD=docker run --rm \
 		-v $(PROJECT):$(PROJECT) \
 		-ePROJECT="$(PROJECT)" \
 		-v $(COPILOT_HOME):/builder/.copilot \
+		-v $(COPILOT_NODE_MODULES):$(PROJECT)/workspace/node_modules \
 		-e COPILOT_GITHUB_TOKEN \
 		--shm-size=4gb \
 		-w "$(PROJECT)/workspace"
 
-copilot: | $(COPILOT_HOME)
+copilot-init: copilot-image | $(COPILOT_HOME) $(COPILOT_NODE_MODULES)
+	$(COPILOT_CMD) \
+	-t $(COPILOT_IMAGE_NAME) -c 'npm ci'
+
+copilot: | $(COPILOT_HOME) $(COPILOT_NODE_MODULES)
 	$(COPILOT_CMD) \
 	-it $(COPILOT_IMAGE_NAME) -ic copilot
 
-copilot-shell: | $(COPILOT_HOME)
+copilot-shell: | $(COPILOT_HOME) $(COPILOT_NODE_MODULES)
 	$(COPILOT_CMD) \
 	-e PS1="($(COPILOT_IMAGE_NAME)) [\t] \w/ $$ " \
 	-it $(COPILOT_IMAGE_NAME)
 
-.PHONY: init test lint shell claude claude-workspace root docker-image copilot-image copilot copilot-shell
+.PHONY: init test lint shell claude claude-workspace root docker-image copilot-image copilot-init copilot copilot-shell

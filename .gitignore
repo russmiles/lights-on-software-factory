@@ -1,4 +1,5 @@
 node_modules/
 .claude-home/
 .copilot-home/
+.copilot-node-modules/
 *.lock
