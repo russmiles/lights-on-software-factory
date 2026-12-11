@@ -6,8 +6,10 @@ import { dirname, resolve } from 'node:path';
 const BIN = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'regulate.js');
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 
+const CLAUDE_ENV = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'COPILOT_CLI'));
+
 const runBin = (stdinPayload, args = []) => {
-	const result = spawnSync('node', [BIN, ...args], { input: stdinPayload, encoding: 'utf8' });
+	const result = spawnSync('node', [BIN, ...args], { input: stdinPayload, encoding: 'utf8', env: CLAUDE_ENV });
 	return { exitCode: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
