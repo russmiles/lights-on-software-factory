@@ -1,3 +1,4 @@
+import { readProjectSettings } from '../project/read-project-settings.js';
 import { transientDir } from '../transient-dir.js';
 import { nodeAbsolutePathRule } from './rules/node-absolute-path.js';
 import { requireFromPath } from './rules/require-from-path.js';
@@ -12,15 +13,16 @@ import { variablePathAsCommandRule } from './rules/variable-path-as-command.js';
 import { pythonHeredocRule } from './rules/python-heredoc.js';
 import { backgroundOperatorRule } from './rules/background-operator.js';
 import { bareWaitLoopRule } from './rules/bare-wait-loop.js';
-import { workerMakeVerificationRule } from './rules/worker-make-verification.js';
-import { workerMakeGateRule } from './rules/worker-make-gate.js';
-import { workerMakeAnyGoalRule } from './rules/worker-make-any-goal.js';
+import { workerMakeVerificationRuleOf } from './rules/worker-make-verification.js';
+import { workerMakeGateRuleOf } from './rules/worker-make-gate.js';
+import { workerMakeAnyGoalRuleOf } from './rules/worker-make-any-goal.js';
 import { workerGitFileMoveRule } from './rules/worker-git-file-move.js';
 import { workerMutatingGitRule } from './rules/worker-mutating-git.js';
 import { workerFileScopedVerificationRule } from './rules/worker-file-scoped-verification.js';
 import { workerTypecheckRule } from './rules/worker-typecheck.js';
 import { gateMutatingGitRule } from './rules/gate-mutating-git.js';
-import { gateGoalBoundaryRule } from './rules/gate-goal-boundary.js';
+import { gateGoalBoundaryRuleOf } from './rules/gate-goal-boundary.js';
+import { hasProjectVerification, projectVerificationRuleOf, workerProjectVerificationRuleOf } from './rules/project-verification.js';
 import { checkGoalBoundaryRule } from './rules/check-goal-boundary.js';
 import { workflowAgentCatchAllRule } from './rules/workflow-agent-catch-all.js';
 import { allowCommands } from './allow-commands.js';
@@ -33,17 +35,25 @@ const longSleepReason = () => {
 	return `A sleep above 30 seconds costs a turn and waits longer than the thing it waits on. DOES THIS CALL START WHAT YOU WAIT FOR? IT DOES — run it in the FOREGROUND with an explicit \`timeout\`, or start it here and break on its sentinel inside the one call: \`( <cmd> > ${dir}/x.log 2>&1; echo $? > ${dir}/x.rc ) & for i in $(seq 1 570); do [[ -f ${dir}/x.rc ]] && break; sleep 1; done\`. IT DOES NOT — an earlier turn or another process started it, so a wait loop here counts out a sentinel nothing in this call writes, and every wait costs a turn. Schedule the check instead: \`/loop 10m <what to check>\`, which runs the prompt again on its own and holds no turn between the runs.`;
 };
 
-const rules = [
-	workerMakeVerificationRule,
-	workerMakeGateRule,
-	workerMakeAnyGoalRule,
+/**
+ * The rules of the workflow policy, in the order they are asked, for a project
+ * with the given verification settings. The factory's defaults give the rule set
+ * the factory always had; a project that names other verification commands gets
+ * two more rules, one to allow them scoped and one to refuse a worker's wider run.
+ * @param {{ verification: object, gate: object }} settings
+ */
+const rulesOf = (settings) => [
+	workerMakeVerificationRuleOf(settings),
+	workerMakeGateRuleOf(settings),
+	workerMakeAnyGoalRuleOf(settings),
 	workerGitFileMoveRule,
 	workerMutatingGitRule,
 	workerFileScopedVerificationRule,
+	...(hasProjectVerification(settings) ? [workerProjectVerificationRuleOf(settings)] : []),
 	workerTypecheckRule,
 
 	gateMutatingGitRule,
-	gateGoalBoundaryRule,
+	gateGoalBoundaryRuleOf(settings),
 
 	checkGoalBoundaryRule,
 
@@ -188,7 +198,12 @@ const rules = [
 
 	npmInstallRule,
 
+	...(hasProjectVerification(settings) ? [projectVerificationRuleOf(settings)] : []),
+
 	workflowAgentCatchAllRule
 ];
 
+const rules = rulesOf(readProjectSettings());
+
+export { rulesOf };
 export default rules;
