@@ -1,18 +1,8 @@
-import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
+import { isCopilotReplay } from '../src/copilot/is-copilot-replay.js';
+import { EslintRunner } from '../src/lint/eslint-runner.js';
 import { LintEditedFile } from '../src/lint/lint-edited-file.js';
-
-const EslintRunner = function (projectDir) {
-	const eslintPath = join(projectDir, 'node_modules', '.bin', 'eslint');
-	const isInstalled = () => existsSync(eslintPath);
-	const fix = (filePath) => {
-		const result = spawnSync(eslintPath, ['--fix', filePath], { cwd: projectDir, encoding: 'utf8' });
-		return { exitCode: result.status ?? 1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
-	};
-	Object.freeze(Object.assign(this, { isInstalled, fix }));
-};
 
 const main = () => {
 	let payload;
@@ -21,6 +11,9 @@ const main = () => {
 	} catch {
 		process.stderr.write('lint-edited-file: invalid JSON on stdin\n');
 		process.exit(1);
+	}
+	if (isCopilotReplay({ event: payload, env: process.env })) {
+		process.exit(0);
 	}
 	const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 	const lintEditedFile = new LintEditedFile({ projectDir, eslintRunner: new EslintRunner(projectDir) });

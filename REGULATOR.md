@@ -146,3 +146,20 @@ The trace shows each segment, the rule that resolved it and the merged decision.
 
 See also [GETTING-STARTED.md](GETTING-STARTED.md) for setup and [ORCHESTRATOR.md](ORCHESTRATOR.md)
 for the workflow the roles belong to.
+
+## Under Copilot CLI
+
+Copilot CLI (checked with 1.0.122) runs the same regulator from
+`workspace/.github/hooks/factory.json`, through `bin/copilot-hook.js pre`. The
+adapter turns Copilot's `toolName` and `toolArgs` into the event the regulator
+reads, and its answer into Copilot's `permissionDecision`, so the rules and the
+reasons are the same in both harnesses.
+
+- **The role.** Copilot names the agent only for a subagent (`agentType`). An
+  agent started as its own `copilot` process takes its role from the
+  `FACTORY_ROLE` environment variable, which the process that starts it sets.
+- **Once per harness.** Copilot also runs the hooks of
+  `.claude/settings.local.json`. `bin/regulate.js` does nothing for an event
+  that Copilot replays from there (`COPILOT_CLI=1` and no `transcript_path`,
+  which Claude Code always sends), so under Copilot the regulator runs once,
+  from its own hook file. Claude Code's behaviour does not change.
