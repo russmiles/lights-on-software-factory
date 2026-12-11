@@ -9,6 +9,9 @@ DOCKER_PLATFORM ?= linux/$(DOCKER_ARCH)
 DOCKER_IMAGE_DIR ?= vm
 DOCKER_IMAGE_NAME ?= gojko.net/lights-on-software-factory
 CLAUDE_HOME := $(PROJECT)/.claude-home
+COPILOT_IMAGE_DIR ?= vm/copilot
+COPILOT_IMAGE_NAME ?= $(DOCKER_IMAGE_NAME)-copilot
+COPILOT_HOME := $(PROJECT)/.copilot-home
 
 docker-image: vm/Dockerfile
 	docker build --platform $(DOCKER_PLATFORM) -t $(DOCKER_IMAGE_NAME) $(DOCKER_IMAGE_DIR)
@@ -60,4 +63,28 @@ root:
 init test lint: docker-image | $(CLAUDE_HOME)
 	$(DOCKER_CMD) --entrypoint /usr/bin/make -t $(DOCKER_IMAGE_NAME) $@
 
-.PHONY: init test lint shell claude claude-workspace root docker-image
+copilot-image: vm/copilot/Dockerfile
+	docker build --platform $(DOCKER_PLATFORM) -t $(COPILOT_IMAGE_NAME) $(COPILOT_IMAGE_DIR)
+
+$(COPILOT_HOME):
+	mkdir -p $@
+
+COPILOT_CMD=docker run --rm \
+		--platform $(DOCKER_PLATFORM) \
+		-v $(PROJECT):$(PROJECT) \
+		-ePROJECT="$(PROJECT)" \
+		-v $(COPILOT_HOME):/builder/.copilot \
+		-e COPILOT_GITHUB_TOKEN \
+		--shm-size=4gb \
+		-w "$(PROJECT)/workspace"
+
+copilot: | $(COPILOT_HOME)
+	$(COPILOT_CMD) \
+	-it $(COPILOT_IMAGE_NAME) -ic copilot
+
+copilot-shell: | $(COPILOT_HOME)
+	$(COPILOT_CMD) \
+	-e PS1="($(COPILOT_IMAGE_NAME)) [\t] \w/ $$ " \
+	-it $(COPILOT_IMAGE_NAME)
+
+.PHONY: init test lint shell claude claude-workspace root docker-image copilot-image copilot copilot-shell
