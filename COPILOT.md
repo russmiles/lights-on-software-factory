@@ -21,6 +21,13 @@ generated file differs, and the tests fail on any difference. Each generated
 file starts with a section, "Under Copilot CLI", that names the instructions
 that do not carry over and what stands in for them.
 
+**Copilot CLI loads a folder's hooks and custom agents only where it trusts
+the folder.** A new container trusts none, and then a session runs with no
+regulator, no lint hook and no role instructions, silently. The runner starts
+each `copilot` process with `--trust-folder`, which trusts the working
+directory for that session alone. In `make copilot`, answer Copilot's trust
+question with yes, or start it with `--trust-folder`.
+
 Copilot CLI also reads `.claude/settings.json` and `.claude/settings.local.json`,
 so it would run each Claude Code hook too. The hook entries see that a call
 comes from Copilot (`COPILOT_CLI=1` and no `transcript_path`) and answer
