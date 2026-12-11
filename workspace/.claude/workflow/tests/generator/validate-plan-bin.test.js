@@ -35,7 +35,7 @@ const DIRECTORY = mkdtempSync(join(tmpdir(), 'validate-plan-bin-')),
 		writeFileSync(sidecarPathOf(path), JSON.stringify({ groups: [{ name: 'A', steps: held ?? steps }], dependencies: {}, classes: Object.fromEntries(steps.map((step) => [step, 'Undo'])) }, null, 2));
 		return path;
 	},
-	runOf = (given) => streamsOf(answerOf(given)),
+	runOf = (given) => streamsOf(answerOf(given, { mapPath: join(DIRECTORY, 'boundary-map.yaml') })),
 	GREEN = planAt({ name: 'green', steps: ['1.1', '1.2'] }),
 	STEP_FAULT = planAt({ name: 'step-fault', steps: ['1.1'], held: ['1.1', '1.2'] }),
 	PLAN_FAULT = planAt({ name: 'plan-fault', steps: ['1.1'], tail: '**Total: 2 steps**' }),

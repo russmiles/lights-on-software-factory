@@ -34,6 +34,10 @@ markdown plan file. This is intended for both human and agentic consumption, as 
   finished run                 show-progress, measure-run; commit the plan files
 ```
 
+Every step states its Decision4 class, and a run closes only Undo unless the
+plan raises its ceiling: a step above the ceiling is held for a person, in
+`plans/<name>.handback.md`. See [DECISION4.md](DECISION4.md).
+
 A plan file should generally correspond to a larger change (epic/milestone level). You can use it for smaller changes as well, but the whole purpose of the factory setup is to allow you to run larger changes with confidence.
 
 The files in `plans/`:

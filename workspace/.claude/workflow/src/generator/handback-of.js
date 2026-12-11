@@ -51,9 +51,9 @@ const RECEIVES = {
 		const { entry, path } = highest;
 
 		return [
-			`**Floor**: \`${entry.floor}\`, set by ${boundaryMap.path} entry ${entry.at} (paths ${entry.select.paths.map((glob) => `"${glob}"`).join(', ')}) for \`${path}\`.`,
-			...entry.put_right === undefined ? [] : [`**Put right**: ${entry.put_right}`],
-			...entry.answerer === undefined ? [] : [`**Answerer**: ${entry.answerer}`]
+			`- **Floor**: \`${entry.floor}\`, set by ${boundaryMap.path} entry ${entry.at} (paths ${entry.select.paths.map((glob) => `"${glob}"`).join(', ')}) for \`${path}\`.`,
+			...entry.put_right === undefined ? [] : [`- **Put right**: ${entry.put_right}`],
+			...entry.answerer === undefined ? [] : [`- **Answerer**: ${entry.answerer}`]
 		];
 	},
 	whyLineOf = ({ held, ceiling }) => held.heldFor === 'above'

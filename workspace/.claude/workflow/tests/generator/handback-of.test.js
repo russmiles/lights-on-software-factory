@@ -23,7 +23,7 @@ describe('the handback of a run', () => {
 	});
 
 	test('states the step, its class and the floor that set it, with the put-right and the answerer', () => {
-		expect(text).toContain('## Step 2.1: Rename the greeting module\n\n**Class**: `Migrate`\n\n**Floor**: `Migrate`, set by boundary-map.yaml entry 1 (paths "src/format-*.js") for `src/format-greeting.js`.\n**Put right**: Every caller moves with it\n**Answerer**: The module owner');
+		expect(text).toContain('## Step 2.1: Rename the greeting module\n\n**Class**: `Migrate`\n\n- **Floor**: `Migrate`, set by boundary-map.yaml entry 1 (paths "src/format-*.js") for `src/format-greeting.js`.\n- **Put right**: Every caller moves with it\n- **Answerer**: The module owner');
 	});
 
 	test('states why each step is held', () => {
