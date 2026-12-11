@@ -46,6 +46,7 @@ no argument prints what it needs.
 | `bin/record-progress.js`   | records a run in the progress file, and prints where the run is and which agent is stuck                               | `/execute`, at each poll      |
 | `bin/show-progress.js`     | prints where a plan stands, or, with `--lessons`, what its runs learned                                                | a person, or `/execute`       |
 | `bin/measure-run.js`       | reports what a run cost, for each agent                                                                                | `/execute`, after a run       |
+| `bin/generate-copilot.js`  | writes the Copilot CLI agents in `.github/agents/` from `.claude/agents/`; with `--check`, says which differ             | a person, after editing a role |
 
 Where each entry takes its rules:
 
@@ -260,3 +261,14 @@ something the two fields cannot say:
 - `src/generator/run-timing-lines.js` — the report of what a run cost
 - `tests/generator/` — one test file for each module, and one integration test
   for each entry
+
+## The Copilot CLI files
+
+The three roles also run as Copilot CLI custom agents,
+`.github/agents/<role>.agent.md`. They are generated, never edited: change the
+definition in `.claude/agents/` and run `node .claude/workflow/bin/generate-copilot.js`
+from the project root. `src/copilot/copilot-agent-of.js` states how a definition
+maps, and names in each generated file the instructions that do not carry over
+to Copilot CLI. `tests/copilot/copilot-files-match.test.js` fails when a
+generated file and its source disagree, so the gates catch an edit that skipped
+the generator.
