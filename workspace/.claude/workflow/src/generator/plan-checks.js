@@ -1,4 +1,5 @@
 import { boundaryFloorFaults } from './boundary-floor-faults.js';
+import { ceilingFaults } from './ceiling-faults.js';
 import { deriveStages } from './derive-stages.js';
 import { isMarker, markerUseFaults } from './marker-use-faults.js';
 import { readFileList } from './read-file-list.js';
@@ -325,7 +326,9 @@ const TOTAL_LINE = /^\*\*Total\b/u,
  * and the sidecar carries the same one; `step-class-faults.js` states the rule.
  * The floor check runs last: a step whose class is below the floor that the
  * boundary map sets for a file it may write; `boundary-floor-faults.js` states
- * the rule.
+ * the rule. The ceiling check comes after it: two ceiling lines, a ceiling that
+ * is no class, or a ceiling above Undo with no reason; `ceiling-faults.js`
+ * states the rule.
  *
  * A fault of the whole plan states an empty step, because it sits at no step.
  * The stage check answers nothing for a group whose dependencies hold a cycle,
@@ -354,5 +357,6 @@ export const planChecks = [
 	undeclaredStepFaults,
 	markerUseFaults,
 	stepClassFaults,
-	boundaryFloorFaults
+	boundaryFloorFaults,
+	ceilingFaults
 ];

@@ -51,6 +51,12 @@ node .claude/workflow/bin/generate-workflow.js plans/<plan>.md
   that path to the Workflow tool as `scriptPath`. A plan with no sidecar gets the
   derived one. A plan that ran before gets a script of the steps that are not
   complete yet, so running the generator again is how a run continues.
+- **A step above the ceiling is held, not failed.** The generator leaves out
+  each step whose class is above the ceiling of the plan (Undo unless the plan
+  raises it), and each step that waits for one, and writes
+  `plans/<plan>.handback.md` for a person. Tell the user which steps are held
+  and where the handback is. Never send a held step another way, and never
+  raise the ceiling yourself: that is the user's recorded decision.
 - **Never write a script by hand.** The generator holds the retry wrapper, the
   answer schemas, the stages, the gates, the barrier, the check and the restart.
 - **Where a plan needs a shape the notation cannot state, say so in the plan and

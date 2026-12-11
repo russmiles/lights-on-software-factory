@@ -1,5 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { ceilingOf } from '../src/generator/ceiling-of.js';
+import { completedStepsOf } from '../src/generator/completed-steps-of.js';
+import { heldStepsOf } from '../src/generator/held-steps-of.js';
 import { lessonLines } from '../src/generator/lesson-lines.js';
 import { progressReportOf } from '../src/generator/progress-report-of.js';
 import { readExecutionPlan } from '../src/generator/read-execution-plan.js';
@@ -31,14 +34,22 @@ const USAGE = 'show-progress: name the plan to show, for example: node .claude/w
 		}
 		return readExecutionPlan({ path, text: textOf(path) });
 	},
-	reportOf = ({ planPath, lessons }) => lessons
-		? lessonLines(linesOf(planPath)).join('\n')
-		: progressReportOf({
+	reportOf = ({ planPath, lessons }) => {
+		if (lessons) {
+			return lessonLines(linesOf(planPath)).join('\n');
+		}
+		const lines = linesOf(planPath),
+			planText = textOf(planPath),
+			block = executionPlanOf(planPath);
+
+		return progressReportOf({
 			planPath,
-			lines: linesOf(planPath),
-			steps: readPlanSteps(textOf(planPath)),
-			groups: executionPlanOf(planPath).groups
-		}),
+			lines,
+			steps: readPlanSteps(planText),
+			groups: block.groups,
+			held: heldStepsOf({ block, ceiling: ceilingOf(planText).name, completed: completedStepsOf(lines) })
+		});
+	},
 	shownOf = ({ planPath, out, lessons }) => {
 		const report = reportOf({ planPath, lessons });
 
