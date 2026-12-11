@@ -10,6 +10,8 @@ groups, the barrier and the check. It runs the same way under Claude Code
 
 #### Step 1.1: A shouted greeting
 
+**Class**: `Undo`
+
 **Files to create**:
 
 1. `src/format-shout.js`
@@ -30,6 +32,8 @@ groups, the barrier and the check. It runs the same way under Claude Code
 ### Phase 2: a whisper
 
 #### Step 2.1: A whispered greeting
+
+**Class**: `Undo`
 
 **Files to create**:
 

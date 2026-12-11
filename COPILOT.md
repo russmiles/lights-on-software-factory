@@ -56,7 +56,9 @@ hands the Workflow tool, and a small runner beside it. The runner
   an answer that still breaks it counts as an agent that died, and the script
   starts it again, as under Claude Code.
 - **The same groups, gates, rework, barrier and check**, because it is the same
-  script.
+  script. Where the plan states Decision4 classes, the same ceiling applies:
+  a step above it is never sent, and its handback is written beside the plan
+  (see [DECISION4.md](DECISION4.md)).
 - **The same record.** Each agent leaves what a Workflow agent leaves: a line
   in `journal.jsonl`, a meta file and a transcript, under
   `$COPILOT_HOME/factory-runs/cp_<time>/` (`~/.copilot` when `COPILOT_HOME` is

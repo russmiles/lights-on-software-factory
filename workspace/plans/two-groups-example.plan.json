@@ -13,5 +13,9 @@
 			]
 		}
 	],
-	"dependencies": {}
+	"dependencies": {},
+	"classes": {
+		"1.1": "Undo",
+		"2.1": "Undo"
+	}
 }
