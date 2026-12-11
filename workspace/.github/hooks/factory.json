@@ -1,0 +1,19 @@
+{
+	"version": 1,
+	"hooks": {
+		"preToolUse": [
+			{
+				"type": "command",
+				"bash": "node \"$COPILOT_HOOK_DIR/../../.claude/workflow/bin/copilot-hook.js\" pre",
+				"matcher": "bash"
+			}
+		],
+		"postToolUse": [
+			{
+				"type": "command",
+				"bash": "node \"$COPILOT_HOOK_DIR/../../.claude/workflow/bin/copilot-hook.js\" post",
+				"matcher": "edit|create"
+			}
+		]
+	}
+}
