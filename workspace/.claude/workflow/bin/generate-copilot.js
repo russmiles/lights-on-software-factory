@@ -1,27 +1,39 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 
 import { copilotAgentOf } from '../src/copilot/copilot-agent-of.js';
+import { copilotSkillOf } from '../src/copilot/copilot-skill-of.js';
 import { streamsOf } from '../src/generator/streams-of.js';
 
 const USAGE = 'generate-copilot: run it from the project root, for example: node .claude/workflow/bin/generate-copilot.js [--check]',
 	CHECK = '--check',
 	AGENTS_FROM = join('.claude', 'agents'),
 	AGENTS_TO = join('.github', 'agents'),
+	COMMANDS_FROM = join('.claude', 'commands'),
+	SKILLS_TO = join('.github', 'skills'),
 	messageOf = (thrown) => thrown instanceof Error ? thrown.message : String(thrown),
-	plannedOf = (root) => readdirSync(join(root, AGENTS_FROM))
-		.filter((file) => file.endsWith('.md'))
-		.toSorted()
-		.map((file) => {
-			const source = join(AGENTS_FROM, file);
+	markdownIn = ({ root, directory }) => readdirSync(join(root, directory)).filter((file) => file.endsWith('.md')).toSorted(),
+	agentsOf = (root) => markdownIn({ root, directory: AGENTS_FROM }).map((file) => {
+		const source = join(AGENTS_FROM, file);
 
-			return { path: join(AGENTS_TO, file.replace(/\.md$/u, '.agent.md')), text: copilotAgentOf({ text: readFileSync(join(root, source), 'utf8'), source }) };
-		}),
+		return { path: join(AGENTS_TO, file.replace(/\.md$/u, '.agent.md')), text: copilotAgentOf({ text: readFileSync(join(root, source), 'utf8'), source }) };
+	}),
+	skillsOf = (root) => existsSync(join(root, COMMANDS_FROM))
+		? markdownIn({ root, directory: COMMANDS_FROM }).map((file) => {
+			const source = join(COMMANDS_FROM, file),
+				name = file.replace(/\.md$/u, '');
+
+			return { path: join(SKILLS_TO, name, 'SKILL.md'), text: copilotSkillOf({ name, text: readFileSync(join(root, source), 'utf8'), source }) };
+		})
+		: [],
+	plannedOf = (root) => [...agentsOf(root), ...skillsOf(root)],
 	staleOf = ({ root, planned }) => planned.filter(({ path, text }) => !existsSync(join(root, path)) || readFileSync(join(root, path), 'utf8') !== text),
 	writtenOf = ({ root, planned }) => {
-		mkdirSync(join(root, AGENTS_TO), { recursive: true });
-		planned.forEach(({ path, text }) => writeFileSync(join(root, path), text));
+		planned.forEach(({ path, text }) => {
+			mkdirSync(dirname(join(root, path)), { recursive: true });
+			writeFileSync(join(root, path), text);
+		});
 		return { out: planned.map(({ path }) => path).join('\n'), error: '', status: 0 };
 	},
 	checkedOf = ({ root, planned }) => {
