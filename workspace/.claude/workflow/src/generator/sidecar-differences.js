@@ -28,18 +28,25 @@ const groupTextOf = (group) => `"${group.name}" with ${group.steps.join(', ')}`,
 		return isSameSet({ first: statedWaits, second: derivedWaits })
 			? []
 			: [`step ${step}: the sidecar waits for ${waitsTextOf(statedWaits)}, and the plan derives ${waitsTextOf(derivedWaits)}`];
-	});
+	}),
+	classLinesOf = ({ stated = {}, derived = {} }) => [...new Set([...Object.keys(stated), ...Object.keys(derived)])]
+		.filter((step) => stated[step] !== derived[step])
+		.map((step) => `step ${step}: the sidecar states the class ${stated[step] ?? 'nothing'}, and the plan derives ${derived[step] ?? 'nothing'}`);
 
 /**
  * How a sidecar differs from the derived plan, as text lines; an empty array
- * where the two are equal. Both take the shape `{ groups, dependencies }`.
+ * where the two are equal. Both take the shape
+ * `{ groups, dependencies, classes }`.
  *
  * The groups are equal where each position holds the same name and the same
  * steps in the same order. The dependencies are equal where each step waits
  * for the same set of steps; the order inside a value does not count, and an
- * absent key equals an empty list. The group lines come before the step lines.
+ * absent key equals an empty list. The classes are equal where each step
+ * carries the same class name, and an absent `classes` carries none. The group
+ * lines come first, then the dependency lines, then the class lines.
  */
 export const sidecarDifferences = ({ stated, derived }) => [
 	...groupLinesOf({ stated: stated.groups, derived: derived.groups }),
-	...stepLinesOf({ stated: stated.dependencies, derived: derived.dependencies })
+	...stepLinesOf({ stated: stated.dependencies, derived: derived.dependencies }),
+	...classLinesOf({ stated: stated.classes, derived: derived.classes })
 ];

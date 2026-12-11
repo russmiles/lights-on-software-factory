@@ -20,12 +20,23 @@ describe('the execution plan beside a plan', () => {
 				{ name: 'A', steps: ['1.1', '1.2'] },
 				{ name: 'B', steps: ['2.1'] }
 			],
-			dependencies: { '1.2': ['1.1'], '2.1': ['1.1', '1.2'] }
+			dependencies: { '1.2': ['1.1'], '2.1': ['1.1', '1.2'] },
+			classes: {}
 		});
 	});
 
-	test('answers an empty groups array and an empty dependencies map when the file states neither key', () => {
-		expect(readOf(['{}'])).toEqual({ groups: [], dependencies: {} });
+	test('answers an empty groups array, an empty dependencies map and no class when the file states no key', () => {
+		expect(readOf(['{}'])).toEqual({ groups: [], dependencies: {}, classes: {} });
+	});
+
+	test('answers the class of each step the file states, as written', () => {
+		expect(readOf(['{ "groups": [], "classes": { "1.1": "Undo", "1.2": "Migrate" } }']).classes)
+			.toEqual({ '1.1': 'Undo', '1.2': 'Migrate' });
+	});
+
+	test('throws an error that names what it found when the classes are not a map of names', () => {
+		expect(() => readOf(['{ "classes": { "1.1": 2 } }'])).toThrow(`${path} states "classes" that is not a map of step names to class names`);
+		expect(() => readOf(['{ "classes": ["Undo"] }'])).toThrow(`${path} states "classes" that is not a map of step names to class names`);
 	});
 
 	test('throws an error that names the path and the parse fault when the text is not JSON', () => {
@@ -47,7 +58,7 @@ describe('the execution plan beside a plan', () => {
 	test('throws an error that names the key when the file states a key beyond groups and dependencies', () => {
 		expect(() => readOf([
 			'{ "groups": [], "dependencies": {}, "chains": [], "criticalPath": [] }'
-		])).toThrow(`${path} states the keys "chains", "criticalPath", and only "groups" and "dependencies" are allowed`);
+		])).toThrow(`${path} states the keys "chains", "criticalPath", and only "groups", "dependencies" and "classes" are allowed`);
 	});
 
 	test('throws an error that names what it found when a group states no steps', () => {

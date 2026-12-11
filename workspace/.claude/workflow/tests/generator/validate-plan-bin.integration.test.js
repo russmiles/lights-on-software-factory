@@ -13,9 +13,11 @@ const ENTRY = join(import.meta.dirname, '..', '..', 'bin', 'validate-plan.js'),
 	TRANSIENT = join(DIRECTORY, 'transient'),
 	MARKER = join(TRANSIENT, 'marker-reader', 'domain.json'),
 	WITHOUT_CAP = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'CLAUDE_WORKFLOW_GROUP_FILES')),
-	runOf = ({ given, env = WITHOUT_CAP }) => spawnSync(process.execPath, [ENTRY, ...given], { encoding: 'utf8', env }),
+	runOf = ({ given, env = WITHOUT_CAP }) => spawnSync(process.execPath, [ENTRY, ...given], { cwd: DIRECTORY, encoding: 'utf8', env }),
 	stepLinesOf = ({ step, files }) => [
 		`#### Step ${step}: a step of the plan`,
+		'',
+		'**Class**: `Undo`',
 		'',
 		'**Files to create**: `none`',
 		'',
@@ -28,14 +30,14 @@ const ENTRY = join(import.meta.dirname, '..', '..', 'bin', 'validate-plan.js'),
 	];
 
 writeFileSync(GREEN, ['## Implementation Plan', '', ...stepLinesOf({ step: '1.1', files: ['src/step-1.1.js'] })].join('\n'));
-writeFileSync(join(DIRECTORY, 'green.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {} }));
+writeFileSync(join(DIRECTORY, 'green.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {}, classes: { '1.1': 'Undo' } }));
 writeFileSync(TWO_PHASES, [
 	'## Implementation Plan',
 	'',
 	...stepLinesOf({ step: '1.1', files: ['src/a.js', 'src/b.js'] }),
 	...stepLinesOf({ step: '2.1', files: ['src/c.js', 'src/d.js'] })
 ].join('\n'));
-writeFileSync(join(DIRECTORY, 'two-phases.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1', '2.1'] }], dependencies: {} }));
+writeFileSync(join(DIRECTORY, 'two-phases.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1', '2.1'] }], dependencies: {}, classes: { '1.1': 'Undo', '2.1': 'Undo' } }));
 writeFileSync(MARKER_READER, [
 	'## Implementation Plan',
 	'',

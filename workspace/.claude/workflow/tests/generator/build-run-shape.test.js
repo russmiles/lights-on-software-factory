@@ -261,3 +261,24 @@ describe('the run shape of a plan with a cycle inside a group', () => {
 		})).toThrow('the first group');
 	});
 });
+
+describe('the run shape of a run that holds steps for a person', () => {
+	const heldSteps = [{ step: '1.2', stepClass: 'Migrate', heldFor: 'above' }],
+		underTest = buildRunShape({ planText, block, completed: [], heldSteps });
+
+	test('sends no held step', () => {
+		expect(namesOf(underTest).flatMap((group) => group.stages.flat())).not.toContain('1.2');
+	});
+
+	test('names each held step as left out, held for a person', () => {
+		expect(underTest.leftOut).toContainEqual({ step: '1.2', group: block.groups.find((group) => group.steps.includes('1.2'))?.name, reason: 'heldForAPerson' });
+	});
+
+	test('carries the held steps for the script', () => {
+		expect(underTest.held).toEqual(heldSteps);
+	});
+
+	test('holds nothing where no step is held', () => {
+		expect(buildRunShape({ planText, block, completed: [] }).held).toEqual([]);
+	});
+});

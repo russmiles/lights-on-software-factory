@@ -129,6 +129,7 @@ const CHECK_SCHEMA = function ({ steps }) {
                 "needsAssertion",
                 "needsNewStep",
                 "planDisagreement",
+                "aboveItsClass",
               ],
             },
             evidence: { type: "string" },

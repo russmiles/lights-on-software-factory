@@ -569,7 +569,7 @@ describe('what a check agent is answered by the assembled array', () => {
 		expect(asCheck(command).decision).toEqual('deny');
 	});
 
-	test.each(['git status', 'git diff --stat', 'git log --oneline', 'cat package.json'])('allows %s, which reads and writes nothing', (command) => {
+	test.each(['git status', 'git diff --stat', 'git log --oneline', 'cat package.json', 'node .claude/workflow/bin/floor-of.js src/a.js src/b.js', 'node .claude/workflow/bin/validate-plan.js plans/a-plan.md'])('allows %s, which reads and writes nothing', (command) => {
 		expect(asCheck(command).decision).toEqual('allow');
 	});
 });

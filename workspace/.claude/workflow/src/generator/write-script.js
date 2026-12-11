@@ -23,7 +23,8 @@ const barrierBox = 'Barrier',
 		from: step.from,
 		to: step.to,
 		files: filesOfBody(step.body),
-		writtenAlsoBy: [...new Set(step.writtenAlsoBy.flatMap((one) => one.files))]
+		writtenAlsoBy: [...new Set(step.writtenAlsoBy.flatMap((one) => one.files))],
+		stepClass: step.stepClass ?? 'unclassified'
 	}),
 
 	groupDataOf = (group) => ({
@@ -269,6 +270,16 @@ const runGroup = async function ({ group, gated, sentSoFar }) {
   return { group: group.name, sent, answers, gate, halt };
 };
 
+const classLinesOf = function ({ steps, sent }) {
+  return sent
+    .map((name) => {
+      const step = steps.find((one) => one.step === name);
+
+      return \`\${name}: \${step ? step.stepClass : "unclassified"}\`;
+    })
+    .join("\\n");
+};
+
 const checkPrompt = function ({ planPath, sent, answers, steps }) {
   const answered = answers.filter(Boolean),
     silent = sent.filter(
@@ -280,6 +291,9 @@ const checkPrompt = function ({ planPath, sent, answers, steps }) {
 Plan file: \${planPath}
 The steps that were SENT: \${sent.join(", ")}
 The steps that answered nothing, and that you must answer for: \${silent.join(", ") || "none"}\${detailOf({ steps, sent, answers })}
+
+The ceiling of this run is \${CEILING}. The class of each step that was sent:
+\${classLinesOf({ steps, sent })}
 
 The report of each step that is not done, and of each step that states a blocker:
 
@@ -346,7 +360,7 @@ if (RESTART === true) {
     log(
       \`HALT before the first group: \${leadingHalt}. No group starts and the barrier does not run.\`,
     );
-    return { report, halted: leadingHalt };
+    return { report, halted: leadingHalt, held: HELD };
   }
 }
 
@@ -363,7 +377,7 @@ for (const [at, group] of GROUPS.entries()) {
     log(
       \`HALT at group \${entry.group}: \${entry.halt}. No later group starts and the barrier does not run.\`,
     );
-    return { report, halted: entry.halt };
+    return { report, halted: entry.halt, held: HELD };
   }
   closed.push(...group.stages.flat());
 }
@@ -398,7 +412,7 @@ if (barrier !== null && barrier.green === false && statesText(barrier.blocked)) 
   log(
     \`HALT at the barrier: \${barrier.blocked}. The check does not run, because the merged tree is not proved.\`,
   );
-  return { report, barrier, halted: barrier.blocked };
+  return { report, barrier, halted: barrier.blocked, held: HELD };
 }
 
 phase(CHECK_BOX);
@@ -422,7 +436,15 @@ const check = await persistently(
   "check",
 );
 
-return { report, barrier, check };
+if (HELD.length > 0) {
+  log(
+    \`HELD for a person, above the ceiling of this run: \${HELD.map(
+      (one) => \`\${one.step} (\${one.stepClass}\${one.heldFor === "above" ? "" : \`, waits for \${one.heldFor}\`})\`,
+    ).join(", ")}. The handback is \${HANDBACK_PATH}.\`,
+  );
+}
+
+return { report, barrier, check, held: HELD };
 `;
 
 /**
@@ -455,6 +477,10 @@ return { report, barrier, check };
  * The leading gate of a restart takes the whole run shape, because nothing was
  * sent before it and an empty enum matches nothing.
  *
+ * The check prompt also carries the ceiling of the run and the class of each
+ * step that was sent, so the check refutes a step whose change reaches above
+ * its class.
+ *
  * A gate prompt and the check prompt carry the files each step owns, one status
  * line for each step that was sent, and the whole record of a step that is not
  * done and of a step that states a blocker. A done step with no blocker carries
@@ -484,6 +510,12 @@ return { report, barrier, check };
  *
  * The run writes one line that names each step the shape left out, the group of
  * it and the reason, before the first step starts.
+ *
+ * A run that holds steps for a person ends with one line that names each held
+ * step, its class and the step it waits for, and the path of the handback, and
+ * its answer carries `held`. The script cannot write a file, so the generator
+ * writes the handback beside it; the held steps are known before the run
+ * starts, and they are the same however it ends.
  */
 export const writeScript = ({ shape, planPath }) => [
 	`export const meta = ${metaOf({ shape, planPath })};`,
@@ -502,6 +534,12 @@ export const writeScript = ({ shape, planPath }) => [
 	`const RESTART = ${JSON.stringify(shape.restart)};`,
 	'',
 	`const LEFT_OUT = ${JSON.stringify(shape.leftOut, null, 2)};`,
+	'',
+	`const HELD = ${JSON.stringify(shape.held ?? [], null, 2)};`,
+	'',
+	`const HANDBACK_PATH = ${JSON.stringify(planPath.replace(/\.md$/u, '.handback.md'))};`,
+	'',
+	`const CEILING = ${JSON.stringify(shape.ceiling ?? 'Undo')};`,
 	'',
 	`const GROUPS = ${JSON.stringify(shape.groups.map(groupDataOf), null, 2)};`,
 	'',

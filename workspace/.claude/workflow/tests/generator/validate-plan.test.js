@@ -1,5 +1,7 @@
 import { describe, expect, jest, test } from '@jest/globals';
 
+import { readPlanSteps } from '../../src/generator/read-plan-steps.js';
+import { readStepClass } from '../../src/generator/read-step-class.js';
 import { validatePlan } from '../../src/generator/validate-plan.js';
 
 const planPath = 'plans/a-plan.md',
@@ -8,6 +10,8 @@ const planPath = 'plans/a-plan.md',
 		`#### Step ${step}: a step of the plan`,
 		'',
 		note,
+		'**Class**: `Undo`',
+		'',
 		'**Files to create**: `none`',
 		'',
 		'**Files to modify**:',
@@ -21,8 +25,13 @@ const planPath = 'plans/a-plan.md',
 	inTheTree = () => true,
 	defaultTransientDir = '/tmp/claude-transient',
 	planTextOf = ({ steps, tail = '' }) => ['## Implementation Plan', '', ...steps, tail].join('\n'),
+	classesOf = (planText) => Object.fromEntries(readPlanSteps(planText).flatMap(({ step, body }) => {
+		const [stated] = readStepClass(body);
+
+		return stated === undefined ? [] : [[step, stated]];
+	})),
 	faultsOfPlanText = ({ planText, block, pathExists = inTheTree, transientDir = defaultTransientDir }) =>
-		validatePlan({ planPath, planText, block, groupFileCap: 50, pathExists, transientDir }),
+		validatePlan({ planPath, planText, block: { classes: classesOf(planText), ...block }, groupFileCap: 50, pathExists, transientDir }),
 	faultsOfPlan = ({ steps, block, tail = '', pathExists = inTheTree, transientDir }) =>
 		faultsOfPlanText({ planText: planTextOf({ steps: steps.map(stepTextOf), tail }), block, pathExists, transientDir }),
 	oneGroupOf = (steps) => ({ groups: [{ name: 'A', steps: steps.map((one) => one.step) }], dependencies: {} }),
@@ -232,7 +241,7 @@ describe('the file boundary of a step', () => {
 
 	test('answers a fault that names the absent heading when a step states fewer than three file headings', () => {
 		expect(faultsOfPlanText({
-			planText: planTextOf({ steps: ['#### Step 1.1: a step of the plan\n\n**Files to create**: `none`\n\n**Files to modify**: `src/one.js`\n'] }),
+			planText: planTextOf({ steps: ['#### Step 1.1: a step of the plan\n\n**Class**: `Undo`\n\n**Files to create**: `none`\n\n**Files to modify**: `src/one.js`\n'] }),
 			block: { groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {} }
 		})).toEqual([{ planPath, step: '1.1', fault: 'this step states no "Files to delete" heading' }]);
 	});
@@ -588,7 +597,7 @@ describe('the files a step uses', () => {
 			expect(validatePlan({
 				planPath,
 				planText: planTextOf({ steps: readerOfMarker.map(stepTextOf) }),
-				block: oneGroupOf(readerOfMarker),
+				block: { ...oneGroupOf(readerOfMarker), classes: Object.fromEntries(readerOfMarker.map((one) => [one.step, 'Undo'])) },
 				groupFileCap: 50,
 				pathExists: notInTheTree
 			})).toEqual([absentFault]);
@@ -606,6 +615,8 @@ describe('the plan that passes every check', () => {
 		'',
 		'**Goal**: the reader answers the steps of a plan.',
 		'',
+		'**Class**: `Undo`',
+		'',
 		'**Files to create**:',
 		'',
 		'1. `src/generator/read-one.js`',
@@ -621,6 +632,8 @@ describe('the plan that passes every check', () => {
 		'',
 		'**Goal**: the reader answers the groups of a plan.',
 		'',
+		'**Class**: `Undo`',
+		'',
 		'**Files to create**:',
 		'',
 		'1. `src/generator/read-two.js`',
@@ -635,6 +648,8 @@ describe('the plan that passes every check', () => {
 		'#### Step 2.1: The writer',
 		'',
 		'**Goal**: the writer answers the whole text of the script.',
+		'',
+		'**Class**: `Undo`',
 		'',
 		'**Files to create**:',
 		'',
@@ -661,10 +676,45 @@ describe('the plan that passes every check', () => {
 			{ name: 'The readers', steps: ['1.1', '1.2'] },
 			{ name: 'The writer', steps: ['2.1'] }
 		],
-		dependencies: { '1.2': ['1.1'], '2.1': ['1.1', '1.2'] }
+		dependencies: { '1.2': ['1.1'], '2.1': ['1.1', '1.2'] },
+		classes: { '1.1': 'Undo', '1.2': 'Undo', '2.1': 'Undo' }
 	};
 
 	test('answers no fault for a plan whose sidecar, prose and count all agree', () => {
 		expect(validatePlan({ planPath, planText, block, groupFileCap: 50, pathExists: inTheTree })).toEqual([]);
+	});
+});
+
+describe('the class of each step', () => {
+	const classedStep = ({ step, lines }) => [`#### Step ${step}: a step of the plan`, '', ...lines, '', '**Files to create**: `none`', '', `**Files to modify**: \`src/step-${step}.js\``, '', '**Files to delete**: `none`', ''].join('\n'),
+		faultsOfClassed = ({ lines, classes }) => validatePlan({
+			planPath,
+			planText: planTextOf({ steps: [classedStep({ step: '1.1', lines })] }),
+			block: { groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {}, classes },
+			groupFileCap: 50,
+			pathExists: inTheTree,
+			transientDir: defaultTransientDir
+		});
+
+	test('answers no fault for a step that states a class the sidecar carries', () => {
+		expect(faultsOfClassed({ lines: ['**Class**: `Migrate`'], classes: { '1.1': 'Migrate' } })).toEqual([]);
+	});
+
+	test('answers a fault that asks the question for a step that states no class', () => {
+		expect(faultsOfClassed({ lines: [], classes: {} })).toEqual([{
+			planPath,
+			step: '1.1',
+			fault: 'this step states no **Class** line; ask "if this turns out to be wrong, what does it take to put it right?" and state Undo, Repair, Migrate or Answer'
+		}]);
+	});
+
+	test('answers a fault that names the classes for a step that states a name that is no class', () => {
+		expect(faultsOfClassed({ lines: ['**Class**: `Reversible`'], classes: { '1.1': 'Reversible' } }))
+			.toEqual([{ planPath, step: '1.1', fault: 'this step states the class "Reversible", and a class is Undo, Repair, Migrate or Answer' }]);
+	});
+
+	test('answers a fault for a sidecar that carries no class of a classified step', () => {
+		expect(faultsOfClassed({ lines: ['**Class**: `Undo`'], classes: {} }))
+			.toEqual([{ planPath, step: '1.1', fault: 'the sidecar states no class for this step, and the prose states "Undo"; write the sidecar again' }]);
 	});
 });

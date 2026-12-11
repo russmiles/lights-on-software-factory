@@ -29,7 +29,7 @@ A plan carries three files with one name. To rename a plan, rename all three.
 | The file                      | What it holds                                      | Who writes it                                                                           |
 | :---------------------------- | :------------------------------------------------- | :-------------------------------------------------------------------------------------- |
 | `plans/<plan>.md`             | the prose: the phases, the steps and the decisions | a person, with `/plan-execution`                                                        |
-| `plans/<plan>.plan.json`      | the groups and the dependencies of the run         | derived by `bin/write-sidecar.js` or `bin/generate-workflow.js`; a person can change it |
+| `plans/<plan>.plan.json`      | the groups, the dependencies and the step classes  | derived by `bin/write-sidecar.js` or `bin/generate-workflow.js`; a person can change it |
 | `plans/<plan>.progress.jsonl` | one line for each agent of each run                | `bin/record-progress.js`, and it alone                                                  |
 
 ## The entries
@@ -42,10 +42,13 @@ no argument prints what it needs.
 | :------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :---------------------------- |
 | `bin/write-sidecar.js`     | derives the sidecar of a plan; replaces a sidecar that exists only when told to, and otherwise says how the two differ | `/plan-execution`, at its end |
 | `bin/validate-plan.js`     | says whether a plan can run: every structural fault, one line each; it writes nothing                                  | both commands, and the check  |
-| `bin/generate-workflow.js` | writes the workflow script of the NEXT run of a plan, beside the plan, and prints its path                             | `/execute`                    |
+| `bin/floor-of.js`          | names the floor of each file it is given, and the entry of the boundary map that sets it; it writes nothing           | the check                     |
+| `bin/generate-workflow.js` | writes the workflow script of the NEXT run of a plan, beside the plan, and prints its path (with `--runner copilot`, the path of the Copilot runner)                           | `/execute`                    |
 | `bin/record-progress.js`   | records a run in the progress file, and prints where the run is and which agent is stuck                               | `/execute`, at each poll      |
 | `bin/show-progress.js`     | prints where a plan stands, or, with `--lessons`, what its runs learned                                                | a person, or `/execute`       |
 | `bin/measure-run.js`       | reports what a run cost, for each agent                                                                                | `/execute`, after a run       |
+| `bin/generate-copilot.js`  | writes the Copilot CLI agents and skills in `.github/` from `.claude/agents/` and `.claude/commands/`; with `--check`, says which differ | a person, after editing a role or a command |
+| `bin/run-copilot.js`       | runs the generated script of a plan under Copilot CLI, one `copilot` process for each agent, and records its progress; `generate-workflow.js --runner copilot` writes `plans/<plan>.copilot.mjs`, which calls it | a person, under Copilot CLI |
 
 Where each entry takes its rules:
 
@@ -93,6 +96,43 @@ The generated script runs the groups of the plan in order:
 roles are the definitions in `.claude/agents/`, and `makefile` is the authority
 on what each gate goal runs.
 
+## What a run closes alone
+
+Decision4 lets an unattended run close only Undo. A run's **ceiling** is the
+highest class it may close alone, and it is `Undo` unless the plan states
+another, with its reason, on one line of the Implementation Plan:
+
+```markdown
+**Ceiling**: `Repair` — the team reviews every run before it merges
+```
+
+Raising the ceiling is a recorded decision, so a raised ceiling with no reason
+is a fault (`src/generator/ceiling-faults.js`; `src/generator/ceiling-of.js`
+states the default).
+
+- **Held steps.** Each step whose class is above the ceiling, and each step
+  that waits for one, directly or not, is **held**: the run never sends it
+  (`src/generator/held-steps-of.js`). `build-run-shape.js` leaves it out with
+  the reason `heldForAPerson`.
+- **The handback.** `generate-workflow.js` writes `plans/<plan>.handback.md`
+  beside the script whenever it holds a step (`src/generator/handback-of.js`).
+  It is where a person receives each held step: the step, its class, the floor
+  that set it, why it is held, and the empty shape of what Decision4 (section
+  7) asks for at that class. The script cannot write a file, so it ends with a
+  line that names the held steps and the handback, and its answer carries
+  `held`. The held steps are known before the run starts.
+- **Progress.** `show-progress.js` lists the held steps in their own block,
+  apart from the steps a run failed, and leaves them out of what the next run
+  sends.
+
+### What the check reads of a class
+
+The check prompt carries the ceiling of the run and the class of each step it
+sent. The check refutes a claim whose change reaches above the class of its
+step, with the repair `aboveItsClass`: a file the boundary map floors higher,
+which `bin/floor-of.js <file>...` names, or, for an Undo step, a change a revert
+does not put right. A person decides what happens next; no run acts on it.
+
 ## Recording a run
 
 No agent of a run writes a record. Each agent answers a schema, and
@@ -105,14 +145,16 @@ step is complete.
 
 ### The sidecar
 
-`plans/<plan>.plan.json` holds ONE JSON object with two fields and no other key.
-**The plan document states no execution structure**: nothing reads a fenced block
-inside a document.
+`plans/<plan>.plan.json` holds ONE JSON object with three fields and no other
+key. **The plan document states no execution structure**: nothing reads a fenced
+block inside a document.
 
 - **`groups`** is the run order: an array of a `name` and the `steps` it holds.
   Every step of the Implementation Plan is in exactly one group.
 - **`dependencies`** is a map keyed by the step that WAITS; its value lists the
   steps it waits for.
+- **`classes`** is a map from each step to its Decision4 class, carried from the
+  `**Class**` line of the step body (see [the class of a step](#the-class-of-a-step)).
 
 The sidecar holds no file list, no gate and no barrier: the file lists of the
 step bodies are the file boundaries, and the groups place the gates. The stages
@@ -130,6 +172,61 @@ with its write lists and its `Files used` list
 (`src/generator/undeclared-path-faults.js`,
 `src/generator/undeclared-step-faults.js`).
 
+### The class of a step
+
+Each step body states one class of
+[Decision4](https://github.com/Habitat-Thinking/decision4/blob/v1.0.1/DECISION4.md),
+on a `**Class**` line beside its file lists:
+
+```markdown
+**Class**: `Undo`
+```
+
+The class answers one question: "if this turns out to be wrong, what does it
+take to put it right?" The four classes, from the lowest to the highest, are
+`Undo` (a revert), `Repair` (real work inside the team), `Migrate` (a change
+coordinated with other people) and `Answer` (an explanation to someone outside
+the team, because nothing unmakes it). `src/generator/read-step-class.js` states
+the forms of the line, and `src/generator/step-class-faults.js` states the
+faults: a step with no class, with two, or with a name that is not a class, and
+a sidecar whose `classes` disagree with the prose. The prose is the authority,
+and the sidecar carries it.
+
+### The boundary map
+
+A project may keep a Decision4 boundary map, `boundary-map.yaml`, at its root.
+It marks where the ground changes: each entry selects files and sets the
+lowest class, the **floor**, that a change to them may take. The map is
+optional; a project without one enforces no floor, and its output is unchanged.
+
+```yaml
+version: 1
+precedence: highest-floor-wins
+entries:
+  - select: { paths: ["src/billing/**"] }
+    floor: Migrate
+    put_right: "Other teams read these reports; changing them back needs them"
+    answerer: "Billing lead"
+```
+
+- **The schema.** `src/generator/read-boundary-map.js` validates the map against
+  the vendored schema of Decision4 1.0.1 (`decision4/boundary-map.schema.json`,
+  MIT; see `decision4/README.md`). A map the schema refuses stops every entry
+  that checks a plan.
+- **The floors.** Each step may write the union of its write lists. The highest
+  floor of those files (`src/generator/floor-of-path.js`; the highest floor
+  wins) is the lowest class the step may state. A step below it is a fault that
+  names the file, the floor and the entry (`src/generator/boundary-floor-faults.js`):
+  raise the class, or change the map on the record.
+- **Map gaps.** A path the map does not cover is no fault. `validate-plan.js`
+  logs it as a map gap, before its verdict, so whoever curates the map can
+  close it (`src/generator/boundary-notes.js`).
+- **Selectors.** The factory reads the `paths` selector, with `*`, `?` and `**`
+  (`src/generator/glob-matches.js`). An entry that states any other selector
+  (`config_keys`, `data_stores`, `external_apis`, `credentials`,
+  `environments`) sets no floor here, and `validate-plan.js` names it as "not
+  read by the factory".
+
 ### The derived sidecar
 
 The sidecar is derived from the step bodies alone, so the structure of a run
@@ -139,6 +236,8 @@ follows from the phases and the file lists that the author writes:
   `Files used` lists (`src/generator/derive-dependencies.js`);
 - the groups are whole phases, packed in phase order up to a cap of files
   (`src/generator/derive-groups.js`);
+- the classes are the `**Class**` lines of the step bodies, as written
+  (`src/generator/derive-execution-plan.js`);
 - the cap is the variable `CLAUDE_WORKFLOW_GROUP_FILES`
   (`src/generator/group-file-cap.js`). Set it for the whole session, or the
   writer and the validator use different caps.
@@ -162,6 +261,13 @@ The whole text of one sidecar, `plans/a-plan.plan.json`:
     "1.2": ["1.1"],
     "1.3": ["1.1"],
     "2.2": ["1.3", "2.1"]
+  },
+  "classes": {
+    "1.1": "Undo",
+    "1.2": "Undo",
+    "1.3": "Undo",
+    "2.1": "Undo",
+    "2.2": "Undo"
   }
 }
 ```
@@ -175,6 +281,8 @@ A step of `plans/a-plan.md` that this sidecar runs:
 
 ```markdown
 #### Step 1.1: Greeting with a title
+
+**Class**: `Undo`
 
 **Files to create**: `none`
 
@@ -198,9 +306,9 @@ author repairs from the line.
 
 ## Extending the notation
 
-The two fields are the whole notation; the reader refuses a sidecar that states
-a model, an effort, an isolation flag or any other key. When a plan needs
-something the two fields cannot say:
+The three fields are the whole notation; the reader refuses a sidecar that
+states a model, an effort, an isolation flag or any other key. When a plan needs
+something the three fields cannot say:
 
 1. **Say so in the plan and stop.** Do not invent a key in one plan: the reader
    refuses it, and a shape that only one plan holds is a shape no program reads.
@@ -221,6 +329,23 @@ something the two fields cannot say:
   step body
 - `src/generator/read-step-files.js` — the file boundary of one step: the union
   of its three write lists
+- `src/generator/read-step-class.js` — the class lines of one step body
+- `src/generator/decision-classes.js` — the four classes of Decision4, in order
+- `src/generator/step-class-faults.js` — a step with no class, two classes or a
+  name that is no class, and a sidecar that disagrees
+- `src/generator/read-boundary-map.js` — the boundary map, validated against
+  the vendored Decision4 schema
+- `src/generator/glob-matches.js` — one glob of the `paths` selector
+- `src/generator/floor-of-path.js` — the entry that floors one path highest
+- `src/generator/boundary-floor-faults.js` — a step whose class is below the
+  floor of a file it may write
+- `src/generator/boundary-notes.js` — the map gaps and the selectors the
+  factory does not read
+- `src/generator/read-plan-ceiling.js`, `src/generator/ceiling-of.js`,
+  `src/generator/ceiling-faults.js` — the ceiling a plan states, its default,
+  and its faults
+- `src/generator/held-steps-of.js` — the steps a run holds for a person
+- `src/generator/handback-of.js` — the text of the handback
 - `src/generator/group-file-cap.js` — the cap of files for each group, from the
   environment
 - `src/generator/derive-dependencies.js` — the dependencies of a plan, from the
@@ -260,3 +385,18 @@ something the two fields cannot say:
 - `src/generator/run-timing-lines.js` — the report of what a run cost
 - `tests/generator/` — one test file for each module, and one integration test
   for each entry
+
+## The Copilot CLI files
+
+The three roles also run as Copilot CLI custom agents,
+`.github/agents/<role>.agent.md`, and the four commands as Copilot CLI skills,
+`.github/skills/<command>/SKILL.md`, which Copilot runs as `/<command>`. They
+are generated, never edited: change the definition in `.claude/agents/` or the
+command in `.claude/commands/`, and run
+`node .claude/workflow/bin/generate-copilot.js` from the project root.
+`src/copilot/copilot-agent-of.js` and `src/copilot/copilot-skill-of.js` state
+how each maps, and name in each generated file the instructions that do not
+carry over to Copilot CLI. A skill of `.github/skills/` wins over the command of
+`.claude/commands/` with the same name, which Copilot also reads. `tests/copilot/copilot-files-match.test.js` fails when a
+generated file and its source disagree, so the gates catch an edit that skipped
+the generator.

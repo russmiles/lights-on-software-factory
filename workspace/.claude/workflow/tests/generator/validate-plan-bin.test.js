@@ -11,6 +11,8 @@ const DIRECTORY = mkdtempSync(join(tmpdir(), 'validate-plan-bin-')),
 	stepTextOf = (step) => [
 		`#### Step ${step}: a step of the plan`,
 		'',
+		'**Class**: `Undo`',
+		'',
 		'**Files to create**: `none`',
 		'',
 		'**Files to modify**:',
@@ -30,10 +32,10 @@ const DIRECTORY = mkdtempSync(join(tmpdir(), 'validate-plan-bin-')),
 	planAt = ({ name, steps, held, tail = '' }) => {
 		const path = writtenAt({ name, text: ['## Implementation Plan', '', ...steps.map(stepTextOf), tail].join('\n') });
 
-		writeFileSync(sidecarPathOf(path), JSON.stringify({ groups: [{ name: 'A', steps: held ?? steps }], dependencies: {} }, null, 2));
+		writeFileSync(sidecarPathOf(path), JSON.stringify({ groups: [{ name: 'A', steps: held ?? steps }], dependencies: {}, classes: Object.fromEntries(steps.map((step) => [step, 'Undo'])) }, null, 2));
 		return path;
 	},
-	runOf = (given) => streamsOf(answerOf(given)),
+	runOf = (given) => streamsOf(answerOf(given, { mapPath: join(DIRECTORY, 'boundary-map.yaml') })),
 	GREEN = planAt({ name: 'green', steps: ['1.1', '1.2'] }),
 	STEP_FAULT = planAt({ name: 'step-fault', steps: ['1.1'], held: ['1.1', '1.2'] }),
 	PLAN_FAULT = planAt({ name: 'plan-fault', steps: ['1.1'], tail: '**Total: 2 steps**' }),
@@ -48,6 +50,8 @@ const DIRECTORY = mkdtempSync(join(tmpdir(), 'validate-plan-bin-')),
 			'**Files used**: `src/format-salutation.js`',
 			'',
 			'#### Step 2.1: a step of the plan',
+			'',
+			'**Class**: `Undo`',
 			'',
 			'**Files to create**: `src/format-salutation.js`',
 			'',

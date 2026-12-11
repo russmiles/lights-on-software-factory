@@ -1,4 +1,4 @@
-const ALLOWED_KEYS = ['groups', 'dependencies'],
+const ALLOWED_KEYS = ['groups', 'dependencies', 'classes'],
 	parsedOf = ({ path, text }) => {
 		try {
 			return JSON.parse(text);
@@ -29,6 +29,15 @@ const ALLOWED_KEYS = ['groups', 'dependencies'],
 		}
 		return Object.fromEntries(Object.entries(value).filter((entry) => isStepNames(entry[1])));
 	},
+	classesOf = ({ path, value }) => {
+		if (value === undefined) {
+			return {};
+		}
+		if (value === null || typeof value !== 'object' || Array.isArray(value) || !Object.values(value).every((one) => typeof one === 'string')) {
+			throw new Error(`${path} states "classes" that is not a map of step names to class names`);
+		}
+		return { ...value };
+	},
 	planOf = ({ path, parsed }) => {
 		if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
 			throw new Error(`${path} states a value that is not a JSON object`);
@@ -36,23 +45,27 @@ const ALLOWED_KEYS = ['groups', 'dependencies'],
 		const beyond = Object.keys(parsed).filter((key) => !ALLOWED_KEYS.includes(key));
 
 		if (beyond.length > 0) {
-			throw new Error(`${path} states the keys ${beyond.map((key) => `"${key}"`).join(', ')}, and only "groups" and "dependencies" are allowed`);
+			throw new Error(`${path} states the keys ${beyond.map((key) => `"${key}"`).join(', ')}, and only "groups", "dependencies" and "classes" are allowed`);
 		}
 		const fields = parsed;
 
 		return {
 			groups: groupsOf({ path, value: fields.groups }),
-			dependencies: dependenciesOf({ path, value: fields.dependencies })
+			dependencies: dependenciesOf({ path, value: fields.dependencies }),
+			classes: classesOf({ path, value: fields.classes })
 		};
 	};
 
 /**
- * The execution plan a sidecar file states, read whole.
+ * The execution plan a sidecar file states, read whole: its groups, its
+ * dependencies, and the Decision4 class of each step.
  *
  * The reader answers a fault, and names the path of the file and what it found,
  * where the text is not JSON, where it states a value that is not an object,
- * and where it states a key beyond `groups` and `dependencies`. A key that the
- * file leaves out is empty and is no fault.
+ * and where it states a key beyond `groups`, `dependencies` and `classes`.
+ * `classes` maps a step name to a class name; the reader does not judge the
+ * name, and a plan check compares it with the prose. A key that the file leaves
+ * out is empty and is no fault.
  */
 export const readExecutionPlan = ({ path, text }) =>
 	planOf({ path, parsed: parsedOf({ path, text }) });

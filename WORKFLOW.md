@@ -34,6 +34,10 @@ markdown plan file. This is intended for both human and agentic consumption, as 
   finished run                 show-progress, measure-run; commit the plan files
 ```
 
+Every step states its Decision4 class, and a run closes only Undo unless the
+plan raises its ceiling: a step above the ceiling is held for a person, in
+`plans/<name>.handback.md`. See [DECISION4.md](DECISION4.md).
+
 A plan file should generally correspond to a larger change (epic/milestone level). You can use it for smaller changes as well, but the whole purpose of the factory setup is to allow you to run larger changes with confidence.
 
 The files in `plans/`:
@@ -43,6 +47,7 @@ The files in `plans/`:
 | `<name>.md`             | you, then `/impact-analysis`, `/plan-execution` | yes, commit it                        |
 | `<name>.plan.json`      | `/plan-execution`                               | yes, commit it                        |
 | `<name>.progress.jsonl` | `record-progress.js` only                       | yes, commit it                        |
+| `<name>.handback.md`    | `generate-workflow.js`, when it holds a step    | yes, commit it                        |
 | `<name>.workflow.mjs`   | `generate-workflow.js`                          | no, `workspace/.gitignore` ignores it |
 | `<name>.groups.json`    | `generate-workflow.js`                          | no, `workspace/.gitignore` ignores it |
 
@@ -103,6 +108,10 @@ It works in three passes, and stops twice for your approval:
    then each phase with its steps, a phase outcome, a summary table and a
    **Total** line with the step count. Each step:
    - has a heading `Step <number>: <title>`, where the number is digits and dots;
+   - states its class on a `**Class**` line: `Undo`, `Repair`, `Migrate` or
+     `Answer`, from the question "if this turns out to be wrong, what does it
+     take to put it right?" (Decision4, by Habitat Thinking, CC BY 4.0). It asks
+     you where the class is not clear;
    - touches one to four files and one topic, with the test in the same step as
      the source, test first;
    - states all three file lists, **Files to create**, **Files to modify** and

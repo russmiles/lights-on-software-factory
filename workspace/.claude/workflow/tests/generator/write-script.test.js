@@ -868,3 +868,56 @@ describe('the check that runs after the barrier', () => {
 			.toEqual(expect.objectContaining({ check: { claims: [], planFaults: [], summary: 'each claim is read' } }));
 	});
 });
+
+describe('the steps the run holds for a person', () => {
+	const heldShape = {
+		...shape,
+		leftOut: [{ step: '2.2', group: 'B', reason: 'heldForAPerson' }, { step: '2.3', group: 'B', reason: 'heldForAPerson' }],
+		held: [{ step: '2.2', stepClass: 'Migrate', heldFor: 'above' }, { step: '2.3', stepClass: 'Undo', heldFor: '2.2' }]
+	};
+
+	test('sends no agent for a held step', async () => {
+		const recorded = await runOf({ given: heldShape });
+
+		expect(orderOf(recorded).some((label) => label.includes('2.2') || label.includes('2.3'))).toBe(false);
+	});
+
+	test('ends with one line that names each held step, its class, what it waits for and the handback', async () => {
+		const recorded = await runOf({ given: heldShape });
+
+		expect(recorded.lines.at(-1)).toBe('HELD for a person, above the ceiling of this run: 2.2 (Migrate), 2.3 (Undo, waits for 2.2). The handback is plans/a-plan.handback.md.');
+	});
+
+	test('answers the held steps beside the report', async () => {
+		expect((await runOf({ given: heldShape })).answered.held).toEqual(heldShape.held);
+	});
+
+	test('writes no held line and answers no held step where the run holds none', async () => {
+		const recorded = await runOf();
+
+		expect([recorded.lines.some((line) => line.startsWith('HELD')), recorded.answered.held]).toEqual([false, []]);
+	});
+});
+
+describe('the class of each step the check reads', () => {
+	const classed = {
+		...shape,
+		ceiling: 'Undo',
+		groups: shape.groups.map((group) => ({
+			...group,
+			stages: group.stages.map((stage) => stage.map((one) => ({ ...one, stepClass: one.step === '2.1' ? 'Repair' : 'Undo' })))
+		}))
+	};
+
+	test('carries the ceiling of the run and the class of each step sent', async () => {
+		const recorded = await runOf({ given: classed });
+
+		expect(textOfPrompt(recorded, 'check')).toContain('The ceiling of this run is Undo. The class of each step that was sent:\n1.1: Undo\n1.2: Undo\n1.3: Undo\n2.1: Repair');
+	});
+
+	test('names a step with no class as unclassified, and the ceiling as Undo where the shape states none', async () => {
+		const recorded = await runOf();
+
+		expect(textOfPrompt(recorded, 'check')).toContain('The ceiling of this run is Undo. The class of each step that was sent:\n1.1: unclassified');
+	});
+});

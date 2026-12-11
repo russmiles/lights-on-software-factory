@@ -83,9 +83,17 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
 			? '**Not done** — no run has sent it.'
 			: `**Not done** — sent in ${sent.run} and answered nothing.`;
 	},
-	stepBlockOf = ({ lines, steps, step, complete }) => {
-		const worker = lastWorkerOf({ lines, step });
+	heldReasonOf = (one) => one.heldFor === 'above'
+		? `class ${one.stepClass}, above the ceiling of the run`
+		: `class ${one.stepClass}, waits for ${one.heldFor}, which is held`,
+	heldLineOf = ({ one, handback }) => `**Held for a person** — ${heldReasonOf(one)}; see ${handback}`,
+	stepBlockOf = ({ lines, steps, step, complete, held, handback }) => {
+		const worker = lastWorkerOf({ lines, step }),
+			kept = held.find((one) => one.step === step);
 
+		if (kept !== undefined && !complete) {
+			return [headingOf({ steps, step, at: lastAtOf({ lines, step }) }), heldLineOf({ one: kept, handback })].join('\n');
+		}
 		return [
 			headingOf({ steps, step, at: lastAtOf({ lines, step }) }),
 			...worker === null
@@ -93,12 +101,15 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
 				: answeredLinesOf({ lines, step, worker: worker.line, complete })
 		].join('\n');
 	},
-	groupBlockOf = ({ lines, steps, group, complete }) => [
+	groupBlockOf = ({ lines, steps, group, complete, held, handback }) => [
 		`Group ${group.name}`,
 		group.steps
-			.map((step) => stepBlockOf({ lines, steps, step, complete: complete.includes(step) }))
+			.map((step) => stepBlockOf({ lines, steps, step, complete: complete.includes(step), held, handback }))
 			.join('\n\n')
 	].join('\n'),
+	heldBlockOf = ({ held, handback }) => held.length === 0
+		? []
+		: [[`Held for a person, not failed (handback: ${handback}):`, ...held.map((one) => `- ${one.step}: ${heldReasonOf(one)}`)].join('\n')],
 	claimsBlockOf = (lines) => {
 		const claims = [...new Set(lines.flatMap((line) => line.agentType === 'workflow-check' && line.step !== undefined
 			? [line.step]
@@ -135,17 +146,26 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
  * come from the plan sidecar, so a group that no later run sent again keeps its
  * place and its steps.
  *
+ * `held` states the steps a run holds back for a person, as `held-steps-of.js`
+ * answers them. A held step that is not complete shows as held, never as not
+ * done: no run failed it, and no run will send it. The report lists the held
+ * steps in their own block, apart from the steps a run failed, names the
+ * handback beside the plan, and leaves them out of what the next run sends.
+ *
  * Every figure is composed from the lines the report counted, and the function
  * reads no file.
  */
-export const progressReportOf = ({ planPath, lines, steps, groups }) => {
+export const progressReportOf = ({ planPath, lines, steps, groups, held = [] }) => {
 	const all = groups.flatMap((group) => group.steps),
 		complete = completedStepsOf(lines).filter((step) => all.includes(step)),
-		sends = all.filter((step) => !complete.includes(step));
+		kept = held.filter((one) => all.includes(one.step) && !complete.includes(one.step)),
+		handback = planPath.replace(/\.md$/u, '.handback.md'),
+		sends = all.filter((step) => !complete.includes(step) && !kept.some((one) => one.step === step));
 
 	return [
-		`${planPath} — ${complete.length} of ${all.length} steps complete`,
-		...groups.map((group) => groupBlockOf({ lines, steps, group, complete })),
+		`${planPath} — ${complete.length} of ${all.length} steps complete${kept.length === 0 ? '' : `, ${kept.length} held for a person`}`,
+		...groups.map((group) => groupBlockOf({ lines, steps, group, complete, held: kept, handback })),
+		...heldBlockOf({ held: kept, handback }),
 		...claimsBlockOf(lines),
 		...faultsBlockOf(lines),
 		`The next run sends: ${sends.length === 0 ? 'nothing' : sends.join(', ')}`

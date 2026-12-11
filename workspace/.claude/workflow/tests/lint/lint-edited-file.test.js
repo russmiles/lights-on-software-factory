@@ -74,7 +74,7 @@ describe('lint-edited-file.js bin entry', () => {
 	const runBin = (filePath) => spawnSync('node', [BIN], {
 		input: JSON.stringify(payloadFor(filePath)),
 		encoding: 'utf8',
-		env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir }
+		env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'COPILOT_CLI')), CLAUDE_PROJECT_DIR: projectDir }
 	});
 
 	const installFakeEslint = (script) => {

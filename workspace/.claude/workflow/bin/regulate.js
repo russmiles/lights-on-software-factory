@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
+import { isCopilotReplay } from '../src/copilot/is-copilot-replay.js';
 import { evaluateCommand } from '../src/regulator/evaluate-command.js';
 import { hookContext } from '../src/regulator/hook-context.js';
 import { loadRules } from '../src/regulator/load-rules.js';
@@ -36,6 +37,9 @@ const main = async () => {
 	} catch {
 		process.stderr.write('claude-bash-regulator: invalid JSON on stdin\n');
 		process.exit(1);
+	}
+	if (isCopilotReplay({ event: parsed, env: process.env })) {
+		process.exit(0);
 	}
 	try {
 		result = regulate(parsed, await loadRules(process.argv[2]));

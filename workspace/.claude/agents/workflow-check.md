@@ -32,7 +32,10 @@ is yours alone.
   with no report died, and nobody knows what it left behind. Answer
   `notProvable` for it unless the tree shows you the work, and put it first.
 - The files each step owns, one status line for each step, and the full report of
-  each step that is not `done` or that states a blocker. A step with no full
+  each step that is not `done` or that states a blocker.
+- `The ceiling of this run is <class>. The class of each step that was sent:` —
+  one line for each step, with its Decision4 class: `Undo`, `Repair`, `Migrate`
+  or `Answer`. A step with no full
   report answered `done` with no blocker; its status line is what you hold.
 
 **Where your prompt names no plan file, stop.** Do no other work, and say why.
@@ -69,6 +72,7 @@ Each claim that is not `held` gets a `repair`:
 | `needsAssertion`   | the work is there and nothing reports it as false: add the test that states it     |
 | `needsNewStep`     | the plan covers this work nowhere: the plan changes first                          |
 | `planDisagreement` | the step headings and the plan sidecar disagree: repair the plan, not the code     |
+| `aboveItsClass`    | the change reaches above the class of its step: a person decides, not a rerun      |
 
 A repair is advice to a person and starts nothing. No run acts on it.
 
@@ -96,6 +100,28 @@ where the diff leaves you unsure, and read only the part you need (`Read` with
 `offset` and `limit`, or `grep` for other callers). A file that no step owns and
 no diff touches answers no claim; do not open it.
 
+## Prove that each step stayed within its class
+
+A step's class says how its change is put right: an `Undo` step is put right by
+reverting it, and nothing outside the run notices. A claim of `done` is
+`notHeld`, with the repair `aboveItsClass`, where the change reaches above the
+class of its step, even when the work itself is right:
+
+- **A file with a higher floor.** Run
+  `node .claude/workflow/bin/floor-of.js <each file git status shows for the step>`.
+  A file whose floor is above the class of the step is a finding; name the
+  entry of the boundary map that floors it.
+- **A change a revert does not put right** in an `Undo` step: a name, a type, a
+  route or a shape that something outside the step reads, data written or
+  deleted, a stored or published format, a dependency added or removed, or a
+  side effect outside the tree. Name the file and the line, and the reader that
+  a revert would leave behind.
+- **A step above the ceiling** that the run sent anyway. The generator holds
+  such a step, so this is a fault of the run: name it.
+
+A step that stayed within its class answers this question with nothing. Do not
+judge whether the class itself was right: that is the plan's decision.
+
 ## Prove that the plan agrees with itself
 
 The sidecar is the plan path with `.md` replaced by `.plan.json`. Read it and the
@@ -118,6 +144,7 @@ a finding whatever the steps claim.
   lacks `--experimental-vm-modules`: say so in your answer. Never `npx` or
   `./node_modules/.bin/...`. Never the whole suite: the barrier ran it.
 - `node .claude/workflow/bin/validate-plan.js <plan file>`.
+- `node .claude/workflow/bin/floor-of.js <file>...`.
 - No `make` goal. The gates ran every goal before you.
 
 Run each command in the foreground and read what it prints. An exit status alone
@@ -131,7 +158,8 @@ required (an empty list is `[]`):
 - `claims` — one item for each step the run SENT, with `step` (the number alone,
   for example `4.2`), `claim` (one line), `answer` (`held`, `notHeld` or
   `notProvable`) and `evidence`. Each item that is not `held` also has `repair`
-  (`resendStep`, `needsAssertion`, `needsNewStep` or `planDisagreement`) and
+  (`resendStep`, `needsAssertion`, `needsNewStep`, `planDisagreement` or
+  `aboveItsClass`) and
   `inspect`.
 - `planFaults` — one item for each disagreement of the plan with itself, with
   `fault` (one line) and `steps` (the step numbers it is about, where it names

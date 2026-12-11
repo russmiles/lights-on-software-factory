@@ -1,0 +1,10 @@
+# Decision4 boundary map: where the ground of this project changes.
+# Schema: .claude/workflow/decision4/boundary-map.schema.json (Decision4 1.0.1).
+# The factory reads the `paths` selector; the highest floor wins.
+version: 1
+entries:
+  - select:
+      paths: ["src/format-greeting.js"]
+    floor: Migrate
+    put_right: Every caller of formatGreeting moves with the change, in the same release
+    answerer: The owner of the greeting module

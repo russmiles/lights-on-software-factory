@@ -1,0 +1,21 @@
+{
+	"groups": [
+		{
+			"name": "A",
+			"steps": [
+				"1.1"
+			]
+		},
+		{
+			"name": "B",
+			"steps": [
+				"2.1"
+			]
+		}
+	],
+	"dependencies": {},
+	"classes": {
+		"1.1": "Undo",
+		"2.1": "Undo"
+	}
+}

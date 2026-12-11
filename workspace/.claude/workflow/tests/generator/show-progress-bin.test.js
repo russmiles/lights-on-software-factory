@@ -11,6 +11,7 @@ const ROOT = mkdtempSync(join(tmpdir(), 'show-progress-bin-')),
 	RUN = 'wf_a8009725-679',
 	SIDECAR = {
 		groups: [{ name: 'A', steps: ['1.1'] }, { name: 'B', steps: ['2.1'] }],
+		classes: { '1.1': 'Undo', '2.1': 'Undo' },
 		dependencies: {}
 	},
 	PLAN_LINES = [
