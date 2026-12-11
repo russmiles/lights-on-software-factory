@@ -152,6 +152,41 @@ faults: a step with no class, with two, or with a name that is not a class, and
 a sidecar whose `classes` disagree with the prose. The prose is the authority,
 and the sidecar carries it.
 
+### The boundary map
+
+A project may keep a Decision4 boundary map, `boundary-map.yaml`, at its root.
+It marks where the ground changes: each entry selects files and sets the
+lowest class, the **floor**, that a change to them may take. The map is
+optional; a project without one enforces no floor, and its output is unchanged.
+
+```yaml
+version: 1
+precedence: highest-floor-wins
+entries:
+  - select: { paths: ["src/billing/**"] }
+    floor: Migrate
+    put_right: "Other teams read these reports; changing them back needs them"
+    answerer: "Billing lead"
+```
+
+- **The schema.** `src/generator/read-boundary-map.js` validates the map against
+  the vendored schema of Decision4 1.0.1 (`decision4/boundary-map.schema.json`,
+  MIT; see `decision4/README.md`). A map the schema refuses stops every entry
+  that checks a plan.
+- **The floors.** Each step may write the union of its write lists. The highest
+  floor of those files (`src/generator/floor-of-path.js`; the highest floor
+  wins) is the lowest class the step may state. A step below it is a fault that
+  names the file, the floor and the entry (`src/generator/boundary-floor-faults.js`):
+  raise the class, or change the map on the record.
+- **Map gaps.** A path the map does not cover is no fault. `validate-plan.js`
+  logs it as a map gap, before its verdict, so whoever curates the map can
+  close it (`src/generator/boundary-notes.js`).
+- **Selectors.** The factory reads the `paths` selector, with `*`, `?` and `**`
+  (`src/generator/glob-matches.js`). An entry that states any other selector
+  (`config_keys`, `data_stores`, `external_apis`, `credentials`,
+  `environments`) sets no floor here, and `validate-plan.js` names it as "not
+  read by the factory".
+
 ### The derived sidecar
 
 The sidecar is derived from the step bodies alone, so the structure of a run
@@ -258,6 +293,14 @@ something the three fields cannot say:
 - `src/generator/decision-classes.js` — the four classes of Decision4, in order
 - `src/generator/step-class-faults.js` — a step with no class, two classes or a
   name that is no class, and a sidecar that disagrees
+- `src/generator/read-boundary-map.js` — the boundary map, validated against
+  the vendored Decision4 schema
+- `src/generator/glob-matches.js` — one glob of the `paths` selector
+- `src/generator/floor-of-path.js` — the entry that floors one path highest
+- `src/generator/boundary-floor-faults.js` — a step whose class is below the
+  floor of a file it may write
+- `src/generator/boundary-notes.js` — the map gaps and the selectors the
+  factory does not read
 - `src/generator/group-file-cap.js` — the cap of files for each group, from the
   environment
 - `src/generator/derive-dependencies.js` — the dependencies of a plan, from the

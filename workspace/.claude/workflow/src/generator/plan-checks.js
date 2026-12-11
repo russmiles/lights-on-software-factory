@@ -1,3 +1,4 @@
+import { boundaryFloorFaults } from './boundary-floor-faults.js';
 import { deriveStages } from './derive-stages.js';
 import { isMarker, markerUseFaults } from './marker-use-faults.js';
 import { readFileList } from './read-file-list.js';
@@ -268,7 +269,8 @@ const TOTAL_LINE = /^\*\*Total\b/u,
 
 /**
  * Every check of a plan, in the order the checks run. Each one takes the whole
- * object `{ planText, steps, block, groupFileCap, pathExists, transientDir }`
+ * object
+ * `{ planText, steps, block, groupFileCap, pathExists, transientDir, boundaryMap }`
  * and answers the faults it finds, so a reader counts the checks of the module
  * by the length of this array.
  *
@@ -321,6 +323,9 @@ const TOTAL_LINE = /^\*\*Total\b/u,
  *
  * The class check runs after them all: each step states one Decision4 class,
  * and the sidecar carries the same one; `step-class-faults.js` states the rule.
+ * The floor check runs last: a step whose class is below the floor that the
+ * boundary map sets for a file it may write; `boundary-floor-faults.js` states
+ * the rule.
  *
  * A fault of the whole plan states an empty step, because it sits at no step.
  * The stage check answers nothing for a group whose dependencies hold a cycle,
@@ -348,5 +353,6 @@ export const planChecks = [
 	undeclaredPathFaults,
 	undeclaredStepFaults,
 	markerUseFaults,
-	stepClassFaults
+	stepClassFaults,
+	boundaryFloorFaults
 ];

@@ -2,7 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { deriveExecutionPlan } from '../src/generator/derive-execution-plan.js';
 import { groupFileCap } from '../src/generator/group-file-cap.js';
+import { boundaryNotes } from '../src/generator/boundary-notes.js';
+import { boundaryMapAt, boundaryMapPath } from '../src/generator/read-boundary-map.js';
 import { readExecutionPlan } from '../src/generator/read-execution-plan.js';
+import { readPlanSteps } from '../src/generator/read-plan-steps.js';
 import { streamsOf } from '../src/generator/streams-of.js';
 import { validatePlan } from '../src/generator/validate-plan.js';
 import { transientDir } from '../src/transient-dir.js';
@@ -29,18 +32,22 @@ const USAGE = 'validate-plan: name the plan to check, for example: node .claude/
 	checkedOf = (planPath) => {
 		const cap = groupFileCap(process.env),
 			planText = textOf(planPath),
+			boundaryMap = boundaryMapAt(boundaryMapPath),
+			transient = transientDir(process.env),
 			faults = validatePlan({
 				planPath,
 				planText,
 				block: executionPlanOf({ planPath, planText, cap }),
 				groupFileCap: cap,
 				pathExists: existsSync,
-				transientDir: transientDir(process.env)
-			});
+				transientDir: transient,
+				boundaryMap
+			}),
+			notes = boundaryNotes({ steps: readPlanSteps(planText), boundaryMap, transientDir: transient });
 
 		return faults.length === 0
-			? { out: `${planPath}: no fault`, error: '', status: 0 }
-			: { out: '', error: faults.map(lineOf).join('\n'), status: 1 };
+			? { out: [...notes, `${planPath}: no fault`].join('\n'), error: '', status: 0 }
+			: { out: notes.join('\n'), error: faults.map(lineOf).join('\n'), status: 1 };
 	},
 	answerOf = ([planPath]) => {
 		if (planPath === undefined) {
