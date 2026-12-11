@@ -36,6 +36,7 @@ To set up the container and run a first change, start with [GETTING-STARTED.md](
 ├── REGULATOR.md                 the Bash-command regulator
 ├── ORCHESTRATOR.md              how the orchestrator works inside
 ├── WORKFLOW.md                  the user flow, from an idea to a finished run
+├── DECISION4.md                 the class of each step, the ceiling of a run, and handbacks
 ├── CONTAINER.md                 the container image and the root goals
 ├── LICENSE
 ├── makefile                     container goals: docker-image, init, claude, shell, test, lint, root
@@ -59,7 +60,8 @@ To set up the container and run a first change, start with [GETTING-STARTED.md](
     │       │   ├── lint/        eslint plugin, two rules, lint hook logic
     │       │   └── transient-dir.js
     │       └── tests/           tests for all of the tooling
-    ├── plans/                   plans, sidecars and progress records
+    ├── boundary-map.yaml        the Decision4 floors of this project
+    ├── plans/                   plans, sidecars, progress records and handbacks
     ├── src/format-greeting.js   sample module (replace it)
     ├── tests/format-greeting.test.js
     ├── eslint.config.js
@@ -82,6 +84,9 @@ To set up the container and run a first change, start with [GETTING-STARTED.md](
 - [WORKFLOW.md](WORKFLOW.md) — the user flow: `/impact-analysis`,
   `/plan-execution`, `/execute`, watching and resuming a run, `/regulator`, and
   a worked example.
+- [DECISION4.md](DECISION4.md) — how the factory applies Decision4: the class
+  of each step, the boundary map, the ceiling of a run, held steps and their
+  handback, and what the check reads of a class.
 - [ORCHESTRATOR.md](ORCHESTRATOR.md) — how the orchestrator works inside: the
   pieces, the bins, the agents, the gate goals, progress and resume.
 - [CONTAINER.md](CONTAINER.md) — the container image, the root goals, mounts,
