@@ -24,3 +24,12 @@ To write a rule (paths relative to `workspace/`):
    (type, docs, messages, `fixable` if it fixes) and `create(context)`.
 3. Register it in `.claude/workflow/src/lint/plugin.js`.
 4. Turn it on as `local/<rule>` in `eslint.config.js`.
+
+## Under Copilot CLI
+
+Copilot CLI runs the same lint from `workspace/.github/hooks/factory.json`,
+through `bin/copilot-hook.js post`, after its `edit` and `create` tools. The
+adapter reads Copilot's `path` as `file_path`, and Copilot shows the model the
+same `block` reason. `bin/lint-edited-file.js` does nothing for an event that
+Copilot replays from `.claude/settings.local.json`, so the lint runs once.
+`REGULATOR.md` states how the adapter tells the two apart.

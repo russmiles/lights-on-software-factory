@@ -289,3 +289,26 @@ describe('bin/generate-workflow.js, given the plan path', () => {
 		});
 	});
 });
+
+describe('bin/generate-workflow.js, given a runner', () => {
+	test('writes the Copilot runner beside the plan, which imports run-copilot.js, and prints its path', () => {
+		const answer = runOf(['--runner', 'copilot', GREEN]),
+			path = answer.stdout.trim();
+
+		expect(path).toEqual(GREEN.replace(/\.md$/u, '.copilot.mjs'));
+		expect(readFileSync(path, 'utf8')).toMatch(/^import \{ runCopilot \} from "[^"]*run-copilot\.js";\n\nprocess\.exit\(await runCopilot\(\{ planPath: ".*" \}\)\);\n$/u);
+	});
+
+	test('writes the script the runner runs, as for Claude Code', () => {
+		runOf(['--runner', 'copilot', GREEN]);
+		expect(existsSync(GREEN.replace(/\.md$/u, '.workflow.mjs'))).toBe(true);
+	});
+
+	test('refuses a runner it does not know', () => {
+		expect(runOf(['--runner', 'other', GREEN])).toEqual({
+			stdout: '',
+			stderr: '--runner states "other", and a runner is claude or copilot\n',
+			status: 1
+		});
+	});
+});

@@ -43,10 +43,12 @@ no argument prints what it needs.
 | `bin/write-sidecar.js`     | derives the sidecar of a plan; replaces a sidecar that exists only when told to, and otherwise says how the two differ | `/plan-execution`, at its end |
 | `bin/validate-plan.js`     | says whether a plan can run: every structural fault, one line each; it writes nothing                                  | both commands, and the check  |
 | `bin/floor-of.js`          | names the floor of each file it is given, and the entry of the boundary map that sets it; it writes nothing           | the check                     |
-| `bin/generate-workflow.js` | writes the workflow script of the NEXT run of a plan, beside the plan, and prints its path                             | `/execute`                    |
+| `bin/generate-workflow.js` | writes the workflow script of the NEXT run of a plan, beside the plan, and prints its path (with `--runner copilot`, the path of the Copilot runner)                           | `/execute`                    |
 | `bin/record-progress.js`   | records a run in the progress file, and prints where the run is and which agent is stuck                               | `/execute`, at each poll      |
 | `bin/show-progress.js`     | prints where a plan stands, or, with `--lessons`, what its runs learned                                                | a person, or `/execute`       |
 | `bin/measure-run.js`       | reports what a run cost, for each agent                                                                                | `/execute`, after a run       |
+| `bin/generate-copilot.js`  | writes the Copilot CLI agents and skills in `.github/` from `.claude/agents/` and `.claude/commands/`; with `--check`, says which differ | a person, after editing a role or a command |
+| `bin/run-copilot.js`       | runs the generated script of a plan under Copilot CLI, one `copilot` process for each agent, and records its progress; `generate-workflow.js --runner copilot` writes `plans/<plan>.copilot.mjs`, which calls it | a person, under Copilot CLI |
 
 Where each entry takes its rules:
 
@@ -383,3 +385,18 @@ something the three fields cannot say:
 - `src/generator/run-timing-lines.js` — the report of what a run cost
 - `tests/generator/` — one test file for each module, and one integration test
   for each entry
+
+## The Copilot CLI files
+
+The three roles also run as Copilot CLI custom agents,
+`.github/agents/<role>.agent.md`, and the four commands as Copilot CLI skills,
+`.github/skills/<command>/SKILL.md`, which Copilot runs as `/<command>`. They
+are generated, never edited: change the definition in `.claude/agents/` or the
+command in `.claude/commands/`, and run
+`node .claude/workflow/bin/generate-copilot.js` from the project root.
+`src/copilot/copilot-agent-of.js` and `src/copilot/copilot-skill-of.js` state
+how each maps, and name in each generated file the instructions that do not
+carry over to Copilot CLI. A skill of `.github/skills/` wins over the command of
+`.claude/commands/` with the same name, which Copilot also reads. `tests/copilot/copilot-files-match.test.js` fails when a
+generated file and its source disagree, so the gates catch an edit that skipped
+the generator.

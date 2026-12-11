@@ -38,9 +38,11 @@ To set up the container and run a first change, start with [GETTING-STARTED.md](
 ├── WORKFLOW.md                  the user flow, from an idea to a finished run
 ├── DECISION4.md                 the class of each step, the ceiling of a run, and handbacks
 ├── CONTAINER.md                 the container image and the root goals
+├── COPILOT.md                   the factory under GitHub Copilot CLI
 ├── LICENSE
 ├── makefile                     container goals: docker-image, init, claude, shell, test, lint, root
 ├── vm/Dockerfile                the container image (Alpine, Node.js, make, git, ...)
+├── vm/copilot/Dockerfile        the image for Copilot CLI runs (Debian, Node.js, Copilot CLI)
 ├── .gitignore
 ├── .claude-home/                git-ignored; Claude Code login and history of the container
 └── workspace/                   the project; `make claude` starts Claude Code here
@@ -89,6 +91,9 @@ To set up the container and run a first change, start with [GETTING-STARTED.md](
   handback, and what the check reads of a class.
 - [ORCHESTRATOR.md](ORCHESTRATOR.md) — how the orchestrator works inside: the
   pieces, the bins, the agents, the gate goals, progress and resume.
+- [COPILOT.md](COPILOT.md) — the factory under GitHub Copilot CLI: the hooks,
+  agents and skills it reads, running a plan with the Copilot runner, its
+  image, and what differs from Claude Code.
 - [CONTAINER.md](CONTAINER.md) — the container image, the root goals, mounts,
   overrides, keeping `node_modules` in the container, troubleshooting.
 - [workspace/.claude/workflow/README.md](workspace/.claude/workflow/README.md) —

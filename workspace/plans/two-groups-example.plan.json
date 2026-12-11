@@ -1,0 +1,17 @@
+{
+	"groups": [
+		{
+			"name": "A",
+			"steps": [
+				"1.1"
+			]
+		},
+		{
+			"name": "B",
+			"steps": [
+				"2.1"
+			]
+		}
+	],
+	"dependencies": {}
+}
