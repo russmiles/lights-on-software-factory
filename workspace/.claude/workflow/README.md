@@ -93,6 +93,35 @@ The generated script runs the groups of the plan in order:
 roles are the definitions in `.claude/agents/`, and `makefile` is the authority
 on what each gate goal runs.
 
+## What a run closes alone
+
+Decision4 lets an unattended run close only Undo. A run's **ceiling** is the
+highest class it may close alone, and it is `Undo` unless the plan states
+another, with its reason, on one line of the Implementation Plan:
+
+```markdown
+**Ceiling**: `Repair` — the team reviews every run before it merges
+```
+
+Raising the ceiling is a recorded decision, so a raised ceiling with no reason
+is a fault (`src/generator/ceiling-faults.js`; `src/generator/ceiling-of.js`
+states the default).
+
+- **Held steps.** Each step whose class is above the ceiling, and each step
+  that waits for one, directly or not, is **held**: the run never sends it
+  (`src/generator/held-steps-of.js`). `build-run-shape.js` leaves it out with
+  the reason `heldForAPerson`.
+- **The handback.** `generate-workflow.js` writes `plans/<plan>.handback.md`
+  beside the script whenever it holds a step (`src/generator/handback-of.js`).
+  It is where a person receives each held step: the step, its class, the floor
+  that set it, why it is held, and the empty shape of what Decision4 (section
+  7) asks for at that class. The script cannot write a file, so it ends with a
+  line that names the held steps and the handback, and its answer carries
+  `held`. The held steps are known before the run starts.
+- **Progress.** `show-progress.js` lists the held steps in their own block,
+  apart from the steps a run failed, and leaves them out of what the next run
+  sends.
+
 ## Recording a run
 
 No agent of a run writes a record. Each agent answers a schema, and
@@ -301,6 +330,11 @@ something the three fields cannot say:
   floor of a file it may write
 - `src/generator/boundary-notes.js` — the map gaps and the selectors the
   factory does not read
+- `src/generator/read-plan-ceiling.js`, `src/generator/ceiling-of.js`,
+  `src/generator/ceiling-faults.js` — the ceiling a plan states, its default,
+  and its faults
+- `src/generator/held-steps-of.js` — the steps a run holds for a person
+- `src/generator/handback-of.js` — the text of the handback
 - `src/generator/group-file-cap.js` — the cap of files for each group, from the
   environment
 - `src/generator/derive-dependencies.js` — the dependencies of a plan, from the

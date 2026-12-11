@@ -43,6 +43,7 @@ The files in `plans/`:
 | `<name>.md`             | you, then `/impact-analysis`, `/plan-execution` | yes, commit it                        |
 | `<name>.plan.json`      | `/plan-execution`                               | yes, commit it                        |
 | `<name>.progress.jsonl` | `record-progress.js` only                       | yes, commit it                        |
+| `<name>.handback.md`    | `generate-workflow.js`, when it holds a step    | yes, commit it                        |
 | `<name>.workflow.mjs`   | `generate-workflow.js`                          | no, `workspace/.gitignore` ignores it |
 | `<name>.groups.json`    | `generate-workflow.js`                          | no, `workspace/.gitignore` ignores it |
 

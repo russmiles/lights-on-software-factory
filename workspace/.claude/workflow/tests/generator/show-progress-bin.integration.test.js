@@ -11,7 +11,7 @@ const ENTRY = join(import.meta.dirname, '..', '..', 'bin', 'show-progress.js'),
 	runOf = (given) => spawnSync(process.execPath, [ENTRY, ...given], { encoding: 'utf8' });
 
 writeFileSync(PLAN, ['## Implementation Plan', '', '### Step 1.1: The region answers its item count', ''].join('\n'));
-writeFileSync(join(DIRECTORY, 'a-plan.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {} }));
+writeFileSync(join(DIRECTORY, 'a-plan.plan.json'), JSON.stringify({ groups: [{ name: 'A', steps: ['1.1'] }], dependencies: {}, classes: { '1.1': 'Undo' } }));
 
 describe('node .claude/workflow/bin/show-progress.js, run as a process', () => {
 	test('writes the report to the output stream and exits zero', () => {

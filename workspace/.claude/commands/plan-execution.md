@@ -242,8 +242,15 @@ The answer is one of four classes, from the lowest to the highest:
   record. A path the map does not cover is a map gap: take the higher class
   where you are unsure, and tell the user about the gap.
 
+- **A run closes only Undo** unless the plan raises its ceiling. A step above
+  the ceiling, and every step that waits for it, is held: `/execute` writes it
+  to a handback for a person instead of sending it. Raise the ceiling only when
+  the user decides to, with the reason, on one line of the Implementation Plan:
+  ``**Ceiling**: `Repair` — <the reason>``. Split a step so its Undo work can run
+  while the higher decision waits.
+
 The validator refuses a step with no class, with two, or with a name that is
-not one of the four, a step below the floor of its files, and a sidecar whose
+not one of the four, a ceiling above Undo with no reason, a step below the floor of its files, and a sidecar whose
 classes disagree with the steps. It logs each map gap, and each map entry whose
 selector the factory does not read, before its verdict.
 
