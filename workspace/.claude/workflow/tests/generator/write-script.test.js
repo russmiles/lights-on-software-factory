@@ -898,3 +898,26 @@ describe('the steps the run holds for a person', () => {
 		expect([recorded.lines.some((line) => line.startsWith('HELD')), recorded.answered.held]).toEqual([false, []]);
 	});
 });
+
+describe('the class of each step the check reads', () => {
+	const classed = {
+		...shape,
+		ceiling: 'Undo',
+		groups: shape.groups.map((group) => ({
+			...group,
+			stages: group.stages.map((stage) => stage.map((one) => ({ ...one, stepClass: one.step === '2.1' ? 'Repair' : 'Undo' })))
+		}))
+	};
+
+	test('carries the ceiling of the run and the class of each step sent', async () => {
+		const recorded = await runOf({ given: classed });
+
+		expect(textOfPrompt(recorded, 'check')).toContain('The ceiling of this run is Undo. The class of each step that was sent:\n1.1: Undo\n1.2: Undo\n1.3: Undo\n2.1: Repair');
+	});
+
+	test('names a step with no class as unclassified, and the ceiling as Undo where the shape states none', async () => {
+		const recorded = await runOf();
+
+		expect(textOfPrompt(recorded, 'check')).toContain('The ceiling of this run is Undo. The class of each step that was sent:\n1.1: unclassified');
+	});
+});

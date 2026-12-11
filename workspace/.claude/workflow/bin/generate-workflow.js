@@ -76,7 +76,8 @@ const USAGE = 'generate-workflow: name the plan to convert, for example: node .c
 				block,
 				completed,
 				ranBefore: record.length > 0,
-				heldSteps: held
+				heldSteps: held,
+				ceiling: ceiling.name
 			});
 
 		writeFileSync(path, writeScript({ shape, planPath }));
