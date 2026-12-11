@@ -126,6 +126,8 @@ Then one block per phase, with its steps:
 
 **Verification**: `jest tests/area/new-module.test.js`, then
 `eslint src/area/new-module.js src/area/existing.js tests/area/new-module.test.js`
+(the project's verification commands; for a Maven project file, for example
+`./mvnw -q -o test -Dtest=NewModuleTests`)
 
 ---
 
@@ -263,9 +265,20 @@ selector the factory does not read, before its verdict.
 ## Step verification
 
 Every step has a verification command, run from the project root, over its OWN
-files: `jest <its test files>` and `eslint <its files>`. Both are called bare,
-from `$PATH`: never `npm run lint`, never through `npx`, never with a path such
-as `./node_modules/.bin/`.
+files or test names: **the project's verification commands**. Read them from
+`.claude/workflow/project.json`, which names a test command, an optional lint
+command, and the scope each takes, `{files}` or `{names}`, and write them into
+the step with the step's own files or names in place of the scope.
+
+- **Without that file**, they are `jest <its test files>` and
+  `eslint <its files>`. Both are called bare, from `$PATH`: never
+  `npm run lint`, never through `npx`, never with a path such as
+  `./node_modules/.bin/`.
+- **A Maven project** whose file names the test command `./mvnw -q -o test`
+  with the scope `-Dtest={names}`, and no lint, gives
+  `./mvnw -q -o test -Dtest=OrderServiceTests,PriceFormatterTests`.
+- **Only that form passes the regulator.** A worker's run with no scope, with a
+  wildcard, or with another flag is refused.
 
 **No step names a make command, not even to say that it does not run one.** The
 build goals belong to the gates, which are not steps. Write "the whole suite
@@ -274,7 +287,7 @@ subject is the makefile itself.
 
 **A run of a whole test project is not a step verification.** It reads the
 half-written files of the siblings and reports their failures as the step's own.
-Name the test files the step lists.
+Name the test files, or the test names, the step lists.
 
 ## The sidecar
 

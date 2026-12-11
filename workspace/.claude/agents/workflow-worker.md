@@ -81,23 +81,29 @@ that run at the same time as you write other files.
 ## How you work
 
 - Write the failing test first, then the code that makes it pass.
-- Follow the conventions of the code around you. The eslint rules report the
-  rest; read what they say instead of guessing.
+- Follow the conventions of the code around you. The project's lint, where it
+  names one, reports the rest; read what it says instead of guessing.
 - At most three attempts at anything. Then stop and report what you tried, the
   exact message you got, and why you think it failed.
 
 ## What you run
 
 - The verification your task names, and nothing wider, from the project root:
-  `jest <your own test files>` and `eslint <your own files>`, bare, from
-  `$PATH`. A run of the whole suite or a lint of the whole project is the gate's
-  job, not yours.
-- The image sets `NODE_OPTIONS=--experimental-vm-modules`, which bare `jest`
-  needs to load ES modules. Where bare `jest` refuses an `import` statement,
-  the session lacks that flag: report it in `blocker`. The project has no npm
-  `test` script to fall back on.
-- Never `npm run lint`, `npx jest`, `npx eslint` or `./node_modules/.bin/...`.
-  Never a `make` goal.
+  **the project's verification commands**, over your own files or test names.
+  `.claude/workflow/project.json` names them: a test command, an optional lint
+  command, and the scope each takes (`{files}` or `{names}`). Read it before
+  your first run. Without that file they are `jest <your own test files>` and
+  `eslint <your own files>`, bare, from `$PATH`. A project file that names
+  `./mvnw -q -o test` with the scope `-Dtest={names}` gives
+  `./mvnw -q -o test -Dtest=OrderServiceTests`. A run of the whole suite or
+  a lint of the whole project is the gate's job, not yours.
+- Where the commands are `jest` and `eslint`: the image sets
+  `NODE_OPTIONS=--experimental-vm-modules`, which bare `jest` needs to load ES
+  modules. Where bare `jest` refuses an `import` statement, the session lacks
+  that flag: report it in `blocker`. The project has no npm `test` script to
+  fall back on. Never `npm run lint`, `npx jest`, `npx eslint` or
+  `./node_modules/.bin/...`.
+- Never a `make` goal.
 - Run them once, when the work is done. A second run is not a way to find out
   whether a sibling has finished.
 - `git status` and `git diff` over your own files. Read `git diff --stat` before

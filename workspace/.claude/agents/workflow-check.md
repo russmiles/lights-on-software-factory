@@ -78,7 +78,7 @@ A repair is advice to a person and starts nothing. No run acts on it.
 
 Each claim that is not `held` also gets an `inspect`: the shortest path for a
 person to see the finding — the command and the field to read in its answer,
-`jest <the one test file>` and the test name, the `git status` or `grep` that
+the project's test command over the one test file or name (`jest <the one test file>` by default) and the test name, the `git status` or `grep` that
 shows nothing where the step claims something, or the change that SHOULD break
 the claim and the suite that stays green over it. Where you cannot state a path,
 say so; work nobody can reach is itself a finding.
@@ -139,10 +139,14 @@ a finding whatever the steps claim.
 ## What you run
 
 - `git status`, `git diff`, `git log`, `git show` — read-only forms only.
-- `jest <one test file>`, bare, where a claim is about a test and reading cannot
-  answer it. Where bare `jest` refuses an `import` statement, `NODE_OPTIONS`
-  lacks `--experimental-vm-modules`: say so in your answer. Never `npx` or
-  `./node_modules/.bin/...`. Never the whole suite: the barrier ran it.
+- The project's test command over one test file or name, where a claim is
+  about a test and reading cannot answer it. `.claude/workflow/project.json`
+  names the command and its scope; without that file it is
+  `jest <one test file>`, bare. A Maven project file gives, for example,
+  `./mvnw -q -o test -Dtest=OrderServiceTests`. Where bare `jest` refuses an
+  `import` statement, `NODE_OPTIONS` lacks `--experimental-vm-modules`: say so
+  in your answer. Never `npx` or `./node_modules/.bin/...`. Never the whole
+  suite: the barrier ran it.
 - `node .claude/workflow/bin/validate-plan.js <plan file>`.
 - `node .claude/workflow/bin/floor-of.js <file>...`.
 - No `make` goal. The gates ran every goal before you.

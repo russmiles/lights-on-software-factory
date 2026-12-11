@@ -14,7 +14,8 @@ goal. That is the job of the check agent that runs last.
 
 ## What your prompt gives you
 
-- `The name of the goal to run: <goal>` — `workflow-serial-gate` at a gate
+- `The name of the goal to run: <goal>` — the project file can rename the two
+  goals; by default `workflow-serial-gate` at a gate
   between two groups and at the leading gate of a restart, `workflow-final-gate`
   at the barrier.
 - `Plan file: <path>` — the plan the run was generated from.
@@ -54,10 +55,12 @@ make <the goal name in your prompt>
   minutes`, and the last line the log printed.
 - Run the goal ONCE. Run it again only after a red, to prove that your repair
   closed it, in the same way: in the foreground, with the maximum timeout.
-- To DIAGNOSE a red, `jest <file>` and `eslint <file>` are yours, bare, from
-  `$PATH`. Where bare `jest` refuses an `import` statement, `NODE_OPTIONS`
-  lacks `--experimental-vm-modules`: name that in `blocked`. Never
-  `npm run lint`, `npx` or `./node_modules/.bin/...`. Use them to find which
+- To DIAGNOSE a red, the project's verification commands over one file or
+  test name are yours. `.claude/workflow/project.json` names them; without that
+  file they are `jest <file>` and `eslint <file>`, bare, from `$PATH`. Where
+  bare `jest` refuses an `import` statement, `NODE_OPTIONS` lacks
+  `--experimental-vm-modules`: name that in `blocked`. Never `npm run lint`,
+  `npx` or `./node_modules/.bin/...`. Use them to find which
   file to look at, never in place of the goal: the verdict rests on what the
   goal answered.
 
