@@ -15,6 +15,7 @@ import { readProgressLines } from '../src/generator/read-progress-lines.js';
 import { streamsOf } from '../src/generator/streams-of.js';
 import { validatePlan } from '../src/generator/validate-plan.js';
 import { writeScript } from '../src/generator/write-script.js';
+import { readProjectSettings } from '../src/project/read-project-settings.js';
 import { transientDir } from '../src/transient-dir.js';
 
 const USAGE = 'generate-workflow: name the plan to convert, for example: node .claude/workflow/bin/generate-workflow.js plans/a-plan.md (add --runner copilot to run it under Copilot CLI)',
@@ -99,7 +100,7 @@ const USAGE = 'generate-workflow: name the plan to convert, for example: node .c
 				ceiling: ceiling.name
 			});
 
-		writeFileSync(path, writeScript({ shape, planPath }));
+		writeFileSync(path, writeScript({ shape, planPath, gate: readProjectSettings().gate }));
 		writeFileSync(join(directory, `${name}.groups.json`), `${JSON.stringify(groupsOf(shape), null, 2)}\n`);
 		handbackWrittenAt({ directory, name, planPath, planText, ceiling, held, boundaryMap });
 		return path;

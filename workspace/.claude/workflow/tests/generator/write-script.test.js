@@ -257,6 +257,12 @@ describe('the text of the script', () => {
 		expect(textOf()).toContain('"workflow-final-gate"');
 	});
 
+	test('writes the gate goals the project file names', () => {
+		const text = writeScript({ shape, planPath: PLAN, gate: { serial: 'workflow-quick-gate', final: 'workflow-whole-gate' } });
+		expect(text).toContain('const SERIAL_GOAL = "workflow-quick-gate";');
+		expect(text).toContain('const BARRIER_GOAL = "workflow-whole-gate";');
+	});
+
 	test('writes no build tool and no variable, because the role of the gate holds the invocation', () => {
 		expect(textOf()).not.toMatch(/make |\b[A-Z][A-Z_]*=\S/);
 	});

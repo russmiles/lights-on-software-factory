@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 
 import { readStepFiles } from './read-step-files.js';
+import { DEFAULT_PROJECT_SETTINGS } from '../project/default-project-settings.js';
 import { scriptPreamble } from './script-preamble.js';
 
 const barrierBox = 'Barrier',
@@ -55,11 +56,7 @@ const barrierBox = 'Barrier',
 		phases: phasesOf(shape)
 	}, null, 2),
 
-	runBody = `const SERIAL_GOAL = "workflow-serial-gate";
-
-const BARRIER_GOAL = "workflow-final-gate";
-
-const REWORK_ROUNDS = 3;
+	runBody = `const REWORK_ROUNDS = 3;
 
 const report = [];
 
@@ -516,8 +513,11 @@ return { report, barrier, check, held: HELD };
  * its answer carries `held`. The script cannot write a file, so the generator
  * writes the handback beside it; the held steps are known before the run
  * starts, and they are the same however it ends.
+ *
+ * The gates run the goals the project file names: `gate.serial` between two
+ * groups and at a leading gate, `gate.final` at the barrier.
  */
-export const writeScript = ({ shape, planPath }) => [
+export const writeScript = ({ shape, planPath, gate = DEFAULT_PROJECT_SETTINGS.gate }) => [
 	`export const meta = ${metaOf({ shape, planPath })};`,
 	'',
 	scriptPreamble,
@@ -542,6 +542,10 @@ export const writeScript = ({ shape, planPath }) => [
 	`const CEILING = ${JSON.stringify(shape.ceiling ?? 'Undo')};`,
 	'',
 	`const GROUPS = ${JSON.stringify(shape.groups.map(groupDataOf), null, 2)};`,
+	'',
+	`const SERIAL_GOAL = ${JSON.stringify(gate.serial)};`,
+	'',
+	`const BARRIER_GOAL = ${JSON.stringify(gate.final)};`,
 	'',
 	runBody
 ].join('\n');
