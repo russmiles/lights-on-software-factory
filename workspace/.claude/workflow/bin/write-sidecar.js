@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { deriveExecutionPlan } from '../src/generator/derive-execution-plan.js';
 import { groupFileCap } from '../src/generator/group-file-cap.js';
+import { boundaryMapAt, boundaryMapPath } from '../src/generator/read-boundary-map.js';
 import { readExecutionPlan } from '../src/generator/read-execution-plan.js';
 import { sidecarDifferences } from '../src/generator/sidecar-differences.js';
 import { streamsOf } from '../src/generator/streams-of.js';
@@ -43,7 +44,7 @@ const USAGE = 'write-sidecar: name the plan, for example: node .claude/workflow/
 		const cap = groupFileCap(process.env),
 			planText = textOf(planPath),
 			derived = deriveExecutionPlan({ planText, groupFileCap: cap }),
-			faults = validatePlan({ planPath, planText, block: derived, groupFileCap: cap, pathExists: existsSync, transientDir: transientDir(process.env) }),
+			faults = validatePlan({ planPath, planText, block: derived, groupFileCap: cap, pathExists: existsSync, transientDir: transientDir(process.env), boundaryMap: boundaryMapAt(boundaryMapPath) }),
 			path = sidecarPathOf(planPath);
 
 		if (faults.length > 0) {

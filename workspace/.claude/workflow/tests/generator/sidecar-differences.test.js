@@ -79,4 +79,20 @@ describe('the differences between a sidecar and the derived plan', () => {
 			'step 1.2: the sidecar waits for nothing, and the plan derives 1.1'
 		]);
 	});
+
+	test('returns no line when both carry the same classes, or neither carries any', () => {
+		expect(sidecarDifferences({ stated: { ...DERIVED, classes: { '1.1': 'Undo' } }, derived: { ...DERIVED, classes: { '1.1': 'Undo' } } })).toEqual([]);
+		expect(sidecarDifferences({ stated: DERIVED, derived: { ...DERIVED, classes: {} } })).toEqual([]);
+	});
+
+	test('returns a line for each step whose class differs, after the dependency lines', () => {
+		expect(sidecarDifferences({
+			stated: { ...DERIVED, dependencies: {}, classes: { '1.1': 'Undo', '1.2': 'Undo' } },
+			derived: { ...DERIVED, dependencies: { '1.2': ['1.1'] }, classes: { '1.1': 'Undo', '1.2': 'Migrate', '2.1': 'Repair' } }
+		})).toEqual([
+			'step 1.2: the sidecar waits for nothing, and the plan derives 1.1',
+			'step 1.2: the sidecar states the class Undo, and the plan derives Migrate',
+			'step 2.1: the sidecar states the class nothing, and the plan derives Repair'
+		]);
+	});
 });

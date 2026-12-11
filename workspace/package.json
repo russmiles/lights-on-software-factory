@@ -12,7 +12,9 @@
 		"@anthropic-ai/claude-code": "^2.1.325",
 		"@eslint/js": "^10.0.1",
 		"@jest/globals": "^30.5.2",
+		"ajv": "^8.20.0",
 		"eslint": "^10.15.0",
-		"jest": "^30.5.2"
+		"jest": "^30.5.2",
+		"yaml": "^2.9.1"
 	}
 }
