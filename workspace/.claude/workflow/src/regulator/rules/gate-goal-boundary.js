@@ -1,3 +1,5 @@
+import { DEFAULT_PROJECT_SETTINGS } from '../../project/default-project-settings.js';
+import { narrowVerificationOf } from '../../project/verification-forms.js';
 import { makeGoals } from '../make-goals.js';
 
 const SEPARATORS = new Set(['&&', '||', ';', '|', '&']),
@@ -18,13 +20,14 @@ const SEPARATORS = new Set(['&&', '||', ';', '|', '&']),
 		return refused.length > 0 ? refused.map((goal) => `\`${goal}\``).join(' and ') : 'the default goal';
 	},
 
-	gateGoalBoundaryRule = {
+	gateGoalBoundaryRuleOf = (settings) => ({
 		id: 'gate-goal-boundary',
 		decision: 'deny',
 		appliesTo: (context) => context.agentType === 'workflow-gate',
 		reason: (command) =>
-			`Run a goal whose name starts with \`workflow-\`, and no other: a gate reaches a \`workflow-\` goal alone, and ${refusedNames(command)} belongs to another role. A \`NAME=value\` argument does not change the answer. To narrow a red suite, run \`jest <file>\` or \`eslint <file>\` bare — both are yours.`,
+			`Run a goal whose name starts with \`workflow-\`, and no other: a gate reaches a \`workflow-\` goal alone, and ${refusedNames(command)} belongs to another role. A \`NAME=value\` argument does not change the answer. To narrow a red suite, ${narrowVerificationOf(settings)}.`,
 		matchSegment: (tokens) => tokens[0] === 'make' && refusesTheGoals(makeGoals(tokens))
-	};
+	}),
+	gateGoalBoundaryRule = gateGoalBoundaryRuleOf(DEFAULT_PROJECT_SETTINGS);
 
-export { gateGoalBoundaryRule };
+export { gateGoalBoundaryRule, gateGoalBoundaryRuleOf };

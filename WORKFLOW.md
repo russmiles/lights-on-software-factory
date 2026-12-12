@@ -117,8 +117,9 @@ It works in three passes, and stops twice for your approval:
    - states all three file lists, **Files to create**, **Files to modify** and
      **Files to delete** (`none` when empty). Their union is the only set of
      files its worker may write;
-   - has a **Verification** line that runs `jest` and `eslint` bare over its own
-     files only, and never names a `make` goal.
+   - has a **Verification** line that runs the project's verification commands
+     (`jest` and `eslint`, bare, by default) over its own files or test names
+     only, and never names a `make` goal.
 3. **Dependencies and groups.** For each step, the steps whose output it uses
    (an import counts). Steps that write the same file are ordered or put in
    different groups, and `Written also by` is filled in. It proposes the

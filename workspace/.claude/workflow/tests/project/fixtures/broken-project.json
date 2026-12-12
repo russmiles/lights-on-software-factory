@@ -1,0 +1,1 @@
+{ "verification": { "test": { "command": "./mvnw test", "scope": "-Dtest=*" } } }

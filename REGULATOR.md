@@ -50,7 +50,8 @@ that says how to rewrite it, and a pointer to `debug.js`.
 
 The hook reads `agent_type` from the payload. Some rules apply to one role only:
 
-- **`workflow-worker`** runs `jest` or `eslint` over named files only; no make
+- **`workflow-worker`** runs the project's verification commands (`jest` or
+  `eslint` by default) over named files or test names only; no make
   goal, no whole-tree verification, no type check, and no git command that
   records state (`git mv` and `git rm` are allowed).
 - **`workflow-gate`** runs only make goals whose names start with `workflow-`,
@@ -78,6 +79,12 @@ The roles match the three agent definitions in `.claude/agents/`; see
 | `export-env-var`, `shell-comment`                             | deny     | `export X=1`; `#` comment lines                            |
 | `long-sleep`, `bare-wait-loop`                                | deny     | waits longer than 30 seconds                               |
 | `worker-*`, `gate-*`, `check-*`                               | deny     | role boundaries (above)                                    |
+| `project-verification`                                        | allow    | a workflow agent's scoped run of the project's own commands |
+
+A project that names its own verification commands in
+`.claude/workflow/project.json` gets `project-verification` and
+`worker-project-verification`; one that names none gets neither. See
+[ORCHESTRATOR.md](ORCHESTRATOR.md#the-projects-verification-commands).
 | `workflow-agent-catch-all`                                    | deny     | anything else, for workflow agents                         |
 
 `make` is allowed, so `make lint` runs `eslint .` inside make without a

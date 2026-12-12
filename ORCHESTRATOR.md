@@ -138,8 +138,9 @@ are two goals that you should modify as your project evolves:
 
 ### What the gates are for
 
-A worker proves only its own files: it runs `jest` and `eslint` on the files its
-step names, and the regulator refuses it every make goal. Workers of one group
+A worker proves only its own files: it runs the project's verification commands
+(`jest` and `eslint` by default) on the files its step names, and the regulator
+refuses it every make goal. Workers of one group
 run side by side, so none of them sees the merged result. The gates are the only
 place where the whole tree is proved:
 
@@ -178,6 +179,60 @@ To adapt them:
 
 The root `makefile` of this repository does not hold gate goals; it only runs
 the workspace goals in the container.
+
+## The project's verification commands
+
+The factory's defaults assume a JavaScript project: a worker runs `jest` and
+`eslint` over its own files. A project with another stack names its own commands
+in `workspace/.claude/workflow/project.json`, and the agents, `/plan-execution`,
+the generator and the regulator all read that one file:
+
+```json
+{
+	"verification": {
+		"test": { "command": "./mvnw -q -o test", "scope": "-Dtest={names}" },
+		"lint": null
+	},
+	"gate": { "serial": "workflow-serial-gate", "final": "workflow-final-gate" }
+}
+```
+
+- **`verification.test`** is how a worker verifies its own work: the command,
+  and the `scope`, which says how the command takes the files or names the
+  worker owns. `{files}` stands for file paths and `{names}` for test names
+  (a class, or `Class#method`). A scope that is the placeholder alone takes one
+  or more arguments, each a file or a name. A scope with text around it, such as
+  `-Dtest={names}`, takes exactly one argument of that form, with the names
+  joined by commas.
+- **`verification.lint`** is the same for a lint command, or `null` when the
+  project has none for a worker.
+- **`gate`** names the two make goals the gates run. Both names start with
+  `workflow-`. The recipes stay in the project's makefile, as above.
+
+A key left out keeps its default, and **a project without the file behaves as
+before**: `jest` and `eslint` over named files, and the two goals above.
+
+**What the regulator does with it.** A workflow agent may run the named commands
+in their scoped form: `./mvnw -q -o test -Dtest=OrderServiceTests` is allowed.
+A worker's wider run is refused, with a reason that names the scoped form: no
+scope (`./mvnw -q -o test`), a wildcard (`-Dtest=*Tests`), or another flag. Any
+other goal of the build tool falls through to the catch-all, as before. The
+defaults add no rule, so a JavaScript project's rule set is unchanged.
+
+**An example: a Maven project.** Use the Maven wrapper, offline, so a worker
+never reaches the network, and give the gates the whole suite:
+
+```make
+workflow-serial-gate:
+	./mvnw -q -o test
+
+workflow-final-gate:
+	./mvnw -q -o verify
+```
+
+`/plan-execution` then writes each step's verification as
+`./mvnw -q -o test -Dtest=<the step's test classes>`. The image the factory runs
+in must hold a JDK and the project's dependencies resolved, so `-o` works.
 
 ## Progress and resume
 

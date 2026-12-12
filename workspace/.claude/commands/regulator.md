@@ -89,6 +89,8 @@ instead, and do not propose loosening the rule:
 | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | `worker-make-*`                            | a worker runs no make goal; it runs its own tests and lint over its own files, and a gate proves the merged tree after the group |
 | `worker-file-scoped-verification`          | a worker runs the test runner and eslint over named files, never over the whole project                                          |
+| `worker-project-verification`              | a worker runs the project's own verification commands only in the scoped form `.claude/workflow/project.json` names               |
+| `project-verification`                     | a workflow agent may run the project's own verification commands over named files or test names                                  |
 | `worker-mutating-git`                      | a worker records no git state; `git rm` and `git mv` are allowed before it                                                       |
 | `gate-goal-boundary` / `gate-mutating-git` | a gate runs only `workflow-` goals and changes no git state                                                                      |
 | `check-goal-boundary`                      | the check agent runs no make goal                                                                                                |

@@ -79,7 +79,7 @@ asks whether each claim of the run is true.
 
 | The role        | Its `agentType`   | What it runs                                                          |
 | :-------------- | :---------------- | :-------------------------------------------------------------------- |
-| The worker      | `workflow-worker` | the test runner and `eslint` over its OWN files                       |
+| The worker      | `workflow-worker` | the project's verification commands over its OWN files               |
 | The gate        | `workflow-gate`   | `make workflow-serial-gate`, or `make workflow-final-gate` at the end |
 | The check agent | `workflow-check`  | nothing that writes; it reads the tree and the claims                 |
 
