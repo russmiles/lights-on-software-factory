@@ -93,6 +93,8 @@ describe('expected rule ids', () => {
 		'gate-mutating-git',
 		'gate-goal-boundary',
 		'check-goal-boundary',
+		'check-output-redirect',
+		'check-read-only',
 		'workflow-agent-catch-all',
 		'npx',
 		'npx-jest',
@@ -313,6 +315,13 @@ describe('ordering invariants', () => {
 
 	test('check-goal-boundary precedes common-allowed-commands, which allows every make goal', () => {
 		expect(indexOf('check-goal-boundary')).toBeLessThan(indexOf('common-allowed-commands'));
+	});
+
+	test.each([['check-output-redirect'], ['check-read-only']])('%s precedes every rule that allows a check agent, so nothing wider lets a check write', (id) => {
+		const firstAllow = rules.findIndex(
+			(rule) => rule.decision === 'allow' && (typeof rule.appliesTo !== 'function' || rule.appliesTo({ agentType: 'workflow-check' }))
+		);
+		expect(indexOf(id)).toBeLessThan(firstAllow);
 	});
 
 	test.each(['gate-mutating-git', 'gate-goal-boundary'])('%s precedes the catch-all, so the generic refusal does not answer first', (id) => {
@@ -571,6 +580,38 @@ describe('what a check agent is answered by the assembled array', () => {
 
 	test.each(['git status', 'git diff --stat', 'git log --oneline', 'cat package.json', 'node .claude/workflow/bin/floor-of.js src/a.js src/b.js', 'node .claude/workflow/bin/validate-plan.js plans/a-plan.md'])('allows %s, which reads and writes nothing', (command) => {
 		expect(asCheck(command).decision).toEqual('allow');
+	});
+
+	test.each([
+		['echo x > src/a.js', 'check-output-redirect'],
+		['git diff > a.patch', 'check-output-redirect'],
+		['tee src/b.js', 'check-read-only'],
+		['cp src/a.js src/b.js', 'check-read-only'],
+		['mv src/a.js src/b.js', 'check-read-only'],
+		['rm src/a.js', 'check-read-only'],
+		['touch src/a.js', 'check-read-only'],
+		['sed -i s/a/b/ src/a.js', 'check-read-only'],
+		['awk {print} src/a.js', 'check-read-only'],
+		['node -e "require(1)"', 'check-read-only'],
+		['git rm src/a.js', 'check-read-only']
+	])('denies %s, because a check agent writes nothing (%s)', (command, id) => {
+		expect(asCheck(command).decision).toEqual('deny');
+		expect(ruleThatAnswers(command, 'workflow-check')).toEqual(id);
+	});
+
+	test('denies a pipe into tee, because one segment that writes refuses the whole command', () => {
+		expect(asCheck('cat src/a.js | tee src/b.js').decision).toEqual('deny');
+	});
+
+	test.each(['git diff 2> /dev/null', 'git diff 2>&1 | head -40', 'grep -n "a > b" src/a.js', 'git status && git diff --stat'])(
+		'allows %s, which writes no file',
+		(command) => {
+			expect(asCheck(command).decision).toEqual('allow');
+		}
+	);
+
+	test.each(['rm src/a.js', 'echo x > src/a.js', 'touch src/a.js'])('leaves %s to the rules of a worker, which writes its own files', (command) => {
+		expect(ruleThatAnswers(command, 'workflow-worker')).not.toMatch(/^check-/u);
 	});
 });
 

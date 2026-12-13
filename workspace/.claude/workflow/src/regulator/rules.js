@@ -24,6 +24,8 @@ import { gateMutatingGitRule } from './rules/gate-mutating-git.js';
 import { gateGoalBoundaryRuleOf } from './rules/gate-goal-boundary.js';
 import { hasProjectVerification, projectVerificationRuleOf, workerProjectVerificationRuleOf } from './rules/project-verification.js';
 import { checkGoalBoundaryRule } from './rules/check-goal-boundary.js';
+import { checkOutputRedirectRule } from './rules/check-output-redirect.js';
+import { checkReadOnlyRuleOf } from './rules/check-read-only.js';
 import { workflowAgentCatchAllRule } from './rules/workflow-agent-catch-all.js';
 import { allowCommands } from './allow-commands.js';
 import { regexAllowRule } from './regex-allow-rule.js';
@@ -56,6 +58,8 @@ const rulesOf = (settings) => [
 	gateGoalBoundaryRuleOf(settings),
 
 	checkGoalBoundaryRule,
+	checkOutputRedirectRule,
+	checkReadOnlyRuleOf(settings),
 
 	requireFromPath({
 		id: 'require-from-path',
