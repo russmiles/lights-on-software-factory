@@ -1,15 +1,20 @@
 import { completedStepsOf } from './completed-steps-of.js';
 
 const ANSWERS = ['held', 'notHeld', 'notProvable'],
+	WORST_FIRST = ['notHeld', 'notProvable', 'held'],
 	DATE_LENGTH = 10,
 	dateOf = (at) => at.slice(0, DATE_LENGTH),
 	lastWorkerOf = ({ lines, step }) => lines
 		.flatMap((line, index) => line.agentType === 'workflow-worker' && line.step === step ? [{ index, line }] : [])
 		.at(-1) ?? null,
-	lastClaimOf = ({ lines, step }) => lines
-		.flatMap((line) => line.agentType === 'workflow-check' && line.step === step && line.event.kind === 'claim'
-			? [line.event]
-			: []).at(-1) ?? null,
+	isClaimOf = ({ line, step }) => line.agentType === 'workflow-check' && line.step === step && line.event.kind === 'claim',
+	lastClaimsOf = ({ lines, step }) => {
+		const run = lines.findLast((line) => isClaimOf({ line, step }))?.run;
+
+		return lines.flatMap((line) => line.run === run && isClaimOf({ line, step }) ? [line.event] : []);
+	},
+	worstOf = (claims) => claims.reduce((worst, claim) => worst === null
+		|| WORST_FIRST.indexOf(claim.answer) <= WORST_FIRST.indexOf(worst.answer) ? claim : worst, null),
 	lastFaultsOf = (lines) => lines
 		.flatMap((line) => line.agentType === 'workflow-check' && line.event.kind === 'planFaults'
 			? [{ run: line.run, event: line.event }]
@@ -53,17 +58,15 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
 	filesLineOf = (worker) => worker.event.filesWritten.length === 0
 		? []
 		: [`**Files**: ${worker.event.filesWritten.map((path) => `\`${path}\``).join(', ')}`],
-	evidenceLinesOf = (claim) => {
-		if (claim === null || claim.answer === 'held') {
-			return [];
-		}
-		return [
+	evidenceLinesOf = (claims) => claims
+		.filter((claim) => claim.answer !== 'held')
+		.flatMap((claim) => [
 			`**Check**: ${claim.evidence}`,
 			...claim.inspect === undefined ? [] : [`**See it**: ${claim.inspect}`]
-		];
-	},
+		]),
 	answeredLinesOf = ({ lines, step, worker, complete }) => {
-		const claim = lastClaimOf({ lines, step });
+		const claims = lastClaimsOf({ lines, step }),
+			claim = worstOf(claims);
 
 		return [
 			[
@@ -73,7 +76,7 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
 			].join(' · '),
 			`- ${worker.event.summary}`,
 			...filesLineOf(worker),
-			...evidenceLinesOf(claim)
+			...evidenceLinesOf(claims)
 		];
 	},
 	silentLineOf = ({ lines, step }) => {
@@ -113,7 +116,7 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
 	claimsBlockOf = (lines) => {
 		const claims = [...new Set(lines.flatMap((line) => line.agentType === 'workflow-check' && line.step !== undefined
 			? [line.step]
-			: []))].flatMap((step) => lastClaimOf({ lines, step }) ?? []);
+			: []))].flatMap((step) => lastClaimsOf({ lines, step }));
 
 		if (claims.length === 0) {
 			return [];
@@ -151,6 +154,13 @@ const ANSWERS = ['held', 'notHeld', 'notProvable'],
  * done: no run failed it, and no run will send it. The report lists the held
  * steps in their own block, apart from the steps a run failed, names the
  * handback beside the plan, and leaves them out of what the next run sends.
+ *
+ * The check may answer a step with more than one claim. The claims of a step
+ * are those of the last run whose check answered it, and an earlier run's
+ * answers about that step are spent. The step line shows the worst of them —
+ * `notHeld`, then `notProvable`, then `held` — the step states the evidence of
+ * each claim that is not held, and the count holds every one of them. A held
+ * claim written after a `notProvable` one therefore never hides it.
  *
  * Every figure is composed from the lines the report counted, and the function
  * reads no file.
