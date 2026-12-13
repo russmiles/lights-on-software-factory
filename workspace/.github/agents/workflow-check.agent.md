@@ -158,6 +158,12 @@ a finding whatever the steps claim.
 - `node .claude/workflow/bin/floor-of.js <file>...`.
 - No `make` goal. The gates ran every goal before you.
 
+**The regulator holds you to these.** It refuses every other command (`cp`,
+`mv`, `rm`, `tee`, `touch`, `sed`, `awk`, `node -e` among them) and any
+redirect into a file; `2> /dev/null` and `2>&1` stay allowed. Read part of a
+file with `Read` and its `offset` and `limit`, or with `grep -n`, `head` and
+`tail`.
+
 Run each command in the foreground and read what it prints. An exit status alone
 does not say which claim it answers.
 

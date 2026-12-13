@@ -56,7 +56,12 @@ The hook reads `agent_type` from the payload. Some rules apply to one role only:
   records state (`git mv` and `git rm` are allowed).
 - **`workflow-gate`** runs only make goals whose names start with `workflow-`,
   plus file-level diagnosis; no mutating git.
-- **`workflow-check`** runs no make goal; it reads.
+- **`workflow-check`** reads, and writes nothing. Its shell runs only git's
+  read-only forms, the project's test command over one test file or name,
+  `validate-plan.js`, `floor-of.js` and commands that only print
+  (`check-read-only`); every other command is refused, whatever a wider rule
+  allows, and so is any redirect into a file (`check-output-redirect`). It runs
+  no make goal (`check-goal-boundary`).
 - Any `workflow-*` agent is denied every command that no earlier rule allows
   (`workflow-agent-catch-all`), and is never prompted. The `ask` rules apply only
   to the main session.
