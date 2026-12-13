@@ -216,7 +216,7 @@ describe('the human-readable report of one progress artefact', () => {
 			expect(reportOf(WHOLE_RECORD)).toContain('The next run sends: 1.2, 2.1, 2.2');
 		});
 
-		test('counts the claim it shows for each step, and composes each figure', () => {
+		test('counts the claims of the last check of each step, and composes each figure', () => {
 			expect(reportOf(WHOLE_RECORD)).toContain('Claims: 2 held, 1 notHeld, 0 notProvable');
 		});
 
@@ -277,6 +277,47 @@ describe('the human-readable report of one progress artefact', () => {
 
 			expect(text).toContain('**Check**: No test names the port.');
 			expect(text).toContain('**See it**: `grep -n regionCounts .` answers nothing.');
+		});
+
+		test('shows the worst claim of the step and counts every claim, whatever order the check wrote them in', () => {
+			const text = oneRun([
+				workerAt({ at: '2026-09-03T10:09:41Z', run: FIRST, step: '1.1', status: 'done', summary: 'It landed.' }),
+				claimAt({
+					at: '2026-09-03T10:38:12Z',
+					run: FIRST,
+					step: '1.1',
+					answer: 'notProvable',
+					repair: 'needsAssertion',
+					claim: 'The port answers one count.',
+					evidence: 'No test names the port.',
+					inspect: 'Revert `a.js:18`; the suite stays green.'
+				}),
+				claimAt({ at: '2026-09-03T10:38:12Z', run: FIRST, step: '1.1', answer: 'held', claim: 'Only a.js changed.', evidence: '`git diff --stat`.' })
+			]);
+
+			expect(text).toContain('· check notProvable (needsAssertion)');
+			expect(text).toContain('**Check**: No test names the port.');
+			expect(text).toContain('Claims: 1 held, 0 notHeld, 1 notProvable');
+		});
+
+		test('states the evidence of every claim of the step that is not held', () => {
+			const text = oneRun([
+				workerAt({ at: '2026-09-03T10:09:41Z', run: FIRST, step: '1.1', status: 'done', summary: 'It landed.' }),
+				claimAt({ at: '2026-09-03T10:38:12Z', run: FIRST, step: '1.1', answer: 'notHeld', repair: 'resendStep', claim: 'a', evidence: 'First.' }),
+				claimAt({ at: '2026-09-03T10:38:12Z', run: FIRST, step: '1.1', answer: 'notProvable', repair: 'needsAssertion', claim: 'b', evidence: 'Second.' })
+			]);
+
+			expect(text).toContain('· check notHeld (resendStep)');
+			expect(text).toContain('**Check**: First.');
+			expect(text).toContain('**Check**: Second.');
+		});
+
+		test('answers a step from the claims of the last run that checked it, and spends the earlier ones', () => {
+			expect(oneRun([
+				workerAt({ at: '2026-09-03T10:09:41Z', run: FIRST, step: '1.1', status: 'done', summary: 'It landed.' }),
+				claimAt({ at: '2026-09-03T10:38:12Z', run: FIRST, step: '1.1', answer: 'notProvable', claim: 'a', evidence: 'None.' }),
+				claimAt({ at: '2026-09-04T10:38:12Z', run: SECOND, step: '1.1', answer: 'held', claim: 'a', evidence: '`a.test.js:4` asserts it.' })
+			])).toContain('Claims: 1 held, 0 notHeld, 0 notProvable');
 		});
 
 		test('states no evidence for a claim that is held', () => {
