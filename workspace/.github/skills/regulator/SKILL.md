@@ -101,6 +101,8 @@ instead, and do not propose loosening the rule:
 | `worker-mutating-git`                      | a worker records no git state; `git rm` and `git mv` are allowed before it                                                       |
 | `gate-goal-boundary` / `gate-mutating-git` | a gate runs only `workflow-` goals and changes no git state                                                                      |
 | `check-goal-boundary`                      | the check agent runs no make goal                                                                                                |
+| `check-read-only`                          | the check agent's shell runs only what reads: git's read forms, the scoped test command, the plan validator and floor reader     |
+| `check-output-redirect`                    | the check agent sends no output into a file; `2> /dev/null` and `2>&1` stay allowed                                              |
 | `workflow-agent-catch-all`                 | the last rule: nothing above allowed the command, so the agent reports a blocker that names it                                   |
 | `long-sleep` / `bare-wait-loop`            | nobody sleeps a turn away: a foreground call with an explicit timeout where the call starts what it waits for, otherwise `/loop` |
 
